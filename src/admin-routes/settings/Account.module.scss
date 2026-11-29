@@ -1,0 +1,31 @@
+@use '../../styles/mixins.scss';
+
+.changeButton {
+    @include mixins.button-filled;
+}
+
+.form {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+}
+
+.formInputs{
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.formMessage {
+    margin-bottom: 1rem;
+    max-width: 16rem;
+    text-align: center;
+}
+
+input.accountPageInput[type="text"],
+input.accountPageInput[type="password"] {
+    width: 16rem;
+}
+

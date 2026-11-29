@@ -5,8 +5,11 @@
 
 @mixin button() {
     all: unset;
+    align-items: center;
     border: 1px solid transparent;
     border-radius: variables.$border-radius-small;
+    display: flex;
+    gap: .5rem;
     min-height: 1.5rem;
     padding: .25em 1em;
     text-align: center;

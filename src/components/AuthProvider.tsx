@@ -17,13 +17,6 @@ export function AuthProvider() {
   const [isSuperuser, setIsSuperuser] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  if (user) {
-    console.log('user.email: ', user.email);
-    console.log('isSuperuser: ', isSuperuser);
-    console.log('employeeData.email: ', employeeData?.email);
-    console.log('roleData.name: ', roleData?.name);
-  }
-
   useEffect(() => {
     async function getAdminUserData(user: User) {
       if (!user) {

@@ -12,7 +12,7 @@ export function AdminSettings() {
 
   const [tab, setTab] = useState(isSuperuser ? 'Account' : 'Profile');
 
-  const tabs = [isSuperuser ? [] : 'Profile', 'Account', isSuperuser ? [] : 'Page Visibility'].flat();
+  const tabs = [isSuperuser ? [] : 'Profile', 'Account', !isSuperuser ? [] : 'Page Visibility'].flat();
 
   return (
     <div className={adminCommon.root}>
