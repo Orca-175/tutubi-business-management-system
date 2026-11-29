@@ -7,6 +7,7 @@ export const adminPaths = {
   Ledger: `/admin/${adminPageNames.ledger}`,
   Orders: `/admin/${adminPageNames.orders}`,
   Purchases: `/admin/${adminPageNames.purchases}`,
+  Settings: `/admin/${adminPageNames.settings}`,
   Staff: `/admin/${adminPageNames.staff}`,
 };
 

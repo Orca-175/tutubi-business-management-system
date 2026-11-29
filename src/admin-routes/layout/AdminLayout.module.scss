@@ -48,20 +48,33 @@ main {
         display: flex;
         flex: 1;
         flex-direction: column;
-        gap: 1rem;
         justify-content: end;
+
+        > ul {
+            display: flex;
+            flex-direction: column;
+            gap: .75rem;
+        }
+
+        li {
+            display: flex;
+            flex-direction: column;
+        }
     }
 
     .logoutButton {
         all: unset;
     }
 
-    ul {
+    > ul {
         color: colors.$secondary-text;
         display: flex;
         flex: 1;
         flex-direction: column;
         gap: .75rem;
+    }
+
+    ul {
         list-style: none;
         padding: 0;
     }

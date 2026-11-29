@@ -5,6 +5,7 @@ export const adminPageNames = {
   ledger: 'ledger',
   orders: 'orders',
   purchases: 'purchases',
+  settings: 'settings',
   staff: 'staff',
 };
 

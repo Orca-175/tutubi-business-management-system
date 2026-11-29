@@ -5,6 +5,7 @@ import {
   BiLogOut,
   BiMenu,
   BiSolidBookOpen,
+  BiSolidCog,
   BiSolidContact,
   BiSolidCylinder,
   BiSolidGroup,
@@ -26,11 +27,26 @@ interface NavItemProps {
 }
 
 export function AdminLayout() {
+  const [sidebarShown, setSidebarShown] = useState(false);
+  const { isSuperuser, roleData } = useContext(AuthContext);
+
   const location = useLocation();
   const currentPageEntry = Object.entries(adminPaths).find(([_, path]) => path == location.pathname);
-  const currentPageHeading = currentPageEntry ? currentPageEntry[0] : '';
+  let currentPageHeading = currentPageEntry ? currentPageEntry[0] : '';
+  const currentPageName = currentPageEntry && currentPageEntry[1].split('/').at(-1);
 
-  const [sidebarShown, setSidebarShown] = useState(false);
+  let pageContent: ReactNode;
+  if (
+    (roleData?.pagePermissions[currentPageName]?.read || isSuperuser) ||
+
+    // Settings page should be available to everyone
+    currentPageName === adminPageNames.settings
+  ) {
+    pageContent = <Outlet />;
+  } else {
+    currentPageHeading = 'Access Denied';
+    pageContent = 'You do not have permission to access this page.';
+  }
 
   return (
     <div className={styles.root}>
@@ -100,7 +116,6 @@ export function AdminLayout() {
             </li>
           </NavItem>
 
-
           <NavItem
             pageName={adminPageNames.purchases}
           >
@@ -124,16 +139,26 @@ export function AdminLayout() {
           </NavItem>
 
           <li className={styles.bottomNavItems}>
-            <button
-              className={styles.logoutButton}
-              onClick={(event) => {
-                event.preventDefault();
-                signOut(auth);
-              }}
-            >
-              <BiLogOut />
-              <div>Logout</div>
-            </button>
+            <ul>
+              <li>
+                <Link to={adminPaths.Settings}>
+                  <BiSolidCog />
+                  Settings
+                </Link>
+              </li>
+              <li>
+                <button
+                  className={styles.logoutButton}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    signOut(auth);
+                  }}
+                >
+                  <BiLogOut />
+                  <div>Logout</div>
+                </button>
+              </li>
+            </ul>
           </li>
         </ul>
       </nav>
@@ -152,7 +177,11 @@ export function AdminLayout() {
 
             <h1>{currentPageHeading}</h1>
           </div>
-          <Outlet />
+          {
+            // currentRoute = path.split('/').at(-1);
+            // If roleData.pagePermissions[currentRoute].read is false, show accessed denied page.
+          }
+          {pageContent}
         </main>
       </div>
     </div>
