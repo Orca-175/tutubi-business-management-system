@@ -1,0 +1,48 @@
+@use '../../styles/colors.scss';
+@use '../../styles/mixins.scss';
+@use '../../styles/variables.scss';
+
+.checkboxContainer {
+    display: flex;
+    flex-direction: column;
+
+    input {
+        height: 1.25rem;
+        width: auto;
+    }
+}
+
+.confirmButton {
+    @include mixins.button-filled;
+}
+
+.fakeNavItem {
+    align-items: center;
+    background-color: colors.$primary-background;
+    border-left: 2px solid colors.$primary-border;
+    border-radius: variables.$border-radius-small;
+    color: white;
+    display: flex;
+    gap: .5rem;
+    padding: .5rem 0;
+    padding-left: 1rem;
+    padding-right: 4rem;
+}
+
+.navItemCell {
+    border-right: 1px solid colors.$border !important;
+}
+
+.navItemContainer {
+    background-color: colors.$primary-background;
+    border: 1px solid colors.$primary-background;
+    border-radius: 7.5px;
+}
+
+.pageForm {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+

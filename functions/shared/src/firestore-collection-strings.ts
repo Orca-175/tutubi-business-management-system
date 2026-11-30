@@ -11,6 +11,7 @@ export const collections = {
   purchases: 'purchases',
   roles: 'roles',
   sales: 'sales',
+  settings: 'settings',
   suppliers: 'suppliers',
 };
 

@@ -117,7 +117,7 @@ export function AdminLayout() {
           </NavItem>
 
           <NavItem
-            pageName={adminPageNames.purchases}
+            pageName={adminPageNames.staff}
           >
             <li>
               <Link to={adminPaths.Staff}>
@@ -189,10 +189,14 @@ export function AdminLayout() {
 }
 
 function NavItem({ children, pageName }: NavItemProps) {
-  const { isSuperuser, roleData } = useContext(AuthContext);
+  const { isSuperuser, roleData, settings } = useContext(AuthContext);
 
   if (!isSuperuser) {
     return roleData.pagePermissions[pageName]?.read && children ;
+  }
+
+  if (settings.hiddenPages[pageName]) {
+    return;
   }
 
   return children;

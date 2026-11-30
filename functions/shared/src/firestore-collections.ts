@@ -22,5 +22,7 @@ export type { Role, RoleData } from './interfaces/firestore-collections/Role.js'
 
 export type { Sale, SaleData } from './interfaces/firestore-collections/Sale.js';
 
+export type { Settings } from './interfaces/firestore-collections/Settings.js';
+
 export type { Supplier, SupplierData } from './interfaces/firestore-collections/Supplier.js';
 

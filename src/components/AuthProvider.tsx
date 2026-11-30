@@ -1,7 +1,7 @@
-import type { Employee, EmployeeData, Role, RoleData } from 'shared/interfaces/firestore-collections';
+import type { Employee, EmployeeData, Role, RoleData, Settings } from 'shared/interfaces/firestore-collections';
 
 import { getIdTokenResult, onAuthStateChanged, type User } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { Navigate, Outlet } from 'react-router';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
@@ -14,6 +14,7 @@ export function AuthProvider() {
   const [user, setUser] = useState<null | User>(auth.currentUser);
   const [roleData, setRoleData] = useState<RoleData>();
   const [employeeData, setEmployeeData] = useState<EmployeeData>();
+  const [settings, setSettings] = useState<Settings>();
   const [isSuperuser, setIsSuperuser] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -67,6 +68,34 @@ export function AuthProvider() {
     });
   }, []);
 
+  useEffect(() => {
+    if (!user || !isSuperuser) {
+      return;
+    }
+
+    const defaultSettings: Settings = {
+      hiddenPages: {
+        clients: false,
+        inventory: false,
+        ledger: false,
+        orders: false,
+        purchases: false,
+        staff: false,
+      },
+    };
+
+    const settingsRef = doc(db, collections.settings, user.uid);
+
+    return onSnapshot(settingsRef, docSnap => {
+      if (docSnap.exists()) {
+        setSettings({ ...defaultSettings, ...docSnap.data() });
+      } else {
+        setDoc(settingsRef, defaultSettings);
+        setSettings(defaultSettings);
+      }
+    });
+  }, [user, isSuperuser]);
+
   if (isLoading) {
     return null;
   } else if (!user) {
@@ -79,6 +108,7 @@ export function AuthProvider() {
         isLoading: isLoading,
         isSuperuser: isSuperuser,
         roleData: roleData,
+        settings: settings,
         user: user,
       }}>
         <Outlet />

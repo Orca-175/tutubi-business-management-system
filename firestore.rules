@@ -46,6 +46,10 @@ service cloud.firestore {
       allow read, write: if request.auth.token.admin == true;
     }
 
+    match /settings/{userUid} {
+      allow read, write: if request.auth.token.admin == true;
+    }
+
     match /suppliers/{supplierId} {
       allow read, write: if request.auth.token.admin == true;
     }

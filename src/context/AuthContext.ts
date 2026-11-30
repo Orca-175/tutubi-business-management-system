@@ -1,5 +1,5 @@
 import type { User } from 'firebase/auth';
-import type { EmployeeData, RoleData } from 'shared/interfaces/firestore-collections';
+import type { EmployeeData, RoleData, Settings } from 'shared/interfaces/firestore-collections';
 
 import { createContext } from 'react';
 
@@ -8,6 +8,7 @@ type AuthContext = null | {
   isLoading: boolean;
   isSuperuser: boolean;
   roleData?: RoleData; // Superusers don't need a role
+  settings?: Settings; // Nullable because only superusers have settings for now
   user?: User;
 };
 
