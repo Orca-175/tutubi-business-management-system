@@ -1,0 +1,60 @@
+@use '../../styles/colors.scss';
+@use '../../styles/mixins.scss';
+
+.editButtonContainer {
+    align-self: end;
+    flex: 1;
+}
+
+.editButton {
+    @include mixins.button-outlined($color: colors.$primary);
+    flex: 1;
+    margin-left: auto;
+}
+
+.editButtonActive {
+    @include mixins.button-filled;
+    flex: 1;
+    margin-left: auto;
+}
+
+hr.sectionDivider {
+    margin-bottom: 0;
+}
+
+label > input[type="text"].contactInput {
+    width: 16rem;
+}
+
+.nameSection {
+    align-items: center;
+    display: flex;
+    gap: 1rem;
+    padding: .5rem;
+}
+
+.profileSection {
+    columns: 3;
+    column-gap: 1rem;
+    margin: 1rem;
+
+    label {
+        margin-bottom: 1rem;
+    }
+
+    > * {
+        display: grid;
+        grid-template-columns: 12ch 1fr;
+    }
+}
+
+.submitButtonContainer {
+    margin-top: 2rem;
+    display: grid;
+    place-items: center;
+}
+
+.submitButton {
+    @include mixins.button-filled;
+}
+
