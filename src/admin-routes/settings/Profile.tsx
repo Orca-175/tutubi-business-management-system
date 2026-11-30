@@ -13,6 +13,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { getCollectionConverter } from '../../firebase/converters/collectionConverter';
 import { db } from '../../firebase/firebase';
 import adminModals from '../../styles/common-styles/AdminModals.module.scss';
+import { cloneFirestoreData } from '../../utils/helpers/cloneFirestoreData';
 import styles from './Profile.module.scss';
 
 interface EditProfileProps {
@@ -22,7 +23,7 @@ interface EditProfileProps {
 }
 
 interface ViewProfileProps {
-  employeeDocId: string;
+  employeeData: EmployeeData;
   roleData: RoleData;
   setIsEditMode: Dispatch<SetStateAction<boolean>>;
 }
@@ -41,7 +42,7 @@ export function Profile() {
     />
   ) : (
     <ViewProfile
-      employeeDocId={employeeData.docId}
+      employeeData={employeeData}
       roleData={roleData}
       setIsEditMode={setIsEditMode}
     />
@@ -57,7 +58,7 @@ function EditProfile({
 
   const handleChange = <K extends keyof EmployeeData>(field: K, value: EmployeeData[K]) => {
     setEmployeeData(prev => {
-      const newEmployee = structuredClone(prev);
+      const newEmployee = cloneFirestoreData(prev);
 
       newEmployee[field] = value;
 
@@ -71,7 +72,7 @@ function EditProfile({
         onSubmit={async event => {
           event.preventDefault();
 
-          const newEmployee = structuredClone(employeeData);
+          const newEmployee = cloneFirestoreData(employeeData);
           delete newEmployee.docId;
 
           try {
@@ -87,44 +88,46 @@ function EditProfile({
         }}
       >
         <div className={styles.nameSection}>
-          <label className={adminModals.input}>
-            First name
-            <input
-              onChange={event => {
-                const value = event.target.value;
+          <div className={styles.nameSectionInputs}>
+            <label className={adminModals.input}>
+              First name:
+              <input
+                onChange={event => {
+                  const value = event.target.value;
 
-                handleChange('fullName', { ...employeeData.fullName, firstName: value });
-              }}
-              type="text"
-              value={employeeData.fullName.firstName}
-            />
-          </label>
+                  handleChange('fullName', { ...employeeData.fullName, firstName: value });
+                }}
+                type="text"
+                value={employeeData.fullName.firstName}
+              />
+            </label>
 
-          <label className={adminModals.input}>
-            Middle name
-            <input
-              onChange={event => {
-                const value = event.target.value;
+            <label className={adminModals.input}>
+              Middle name:
+              <input
+                onChange={event => {
+                  const value = event.target.value;
 
-                handleChange('fullName', { ...employeeData.fullName, middleName: value });
-              }}
-              type="text"
-              value={employeeData.fullName.middleName}
-            />
-          </label>
+                  handleChange('fullName', { ...employeeData.fullName, middleName: value });
+                }}
+                type="text"
+                value={employeeData.fullName.middleName}
+              />
+            </label>
 
-          <label className={adminModals.input}>
-            Last name
-            <input
-              onChange={event => {
-                const value = event.target.value;
+            <label className={adminModals.input}>
+              Last name:
+              <input
+                onChange={event => {
+                  const value = event.target.value;
 
-                handleChange('fullName', { ...employeeData.fullName, lastName: value });
-              }}
-              type="text"
-              value={employeeData.fullName.lastName}
-            />
-          </label>
+                  handleChange('fullName', { ...employeeData.fullName, lastName: value });
+                }}
+                type="text"
+                value={employeeData.fullName.lastName}
+              />
+            </label>
+          </div>
 
           <div className={styles.editButtonContainer}>
             <button
@@ -144,7 +147,7 @@ function EditProfile({
 
         <div className={styles.profileSection}>
           <label className={adminModals.input}>
-            Street
+            Street:
             <input
               onChange={event => {
                 const value = event.target.value;
@@ -157,7 +160,7 @@ function EditProfile({
           </label>
 
           <label className={adminModals.input}>
-            House no.
+            House no.:
             <input
               onChange={event => {
                 const value = event.target.value;
@@ -170,7 +173,7 @@ function EditProfile({
           </label>
 
           <label className={adminModals.input}>
-            Barangay
+            Barangay:
             <input
               onChange={event => {
                 const value = event.target.value;
@@ -183,7 +186,7 @@ function EditProfile({
           </label>
 
           <label className={adminModals.input}>
-            City
+            City:
             <input
               onChange={event => {
                 const value = event.target.value;
@@ -196,7 +199,7 @@ function EditProfile({
           </label>
 
           <label className={adminModals.input}>
-            Region
+            Region:
             <input
               onChange={event => {
                 const value = event.target.value;
@@ -213,7 +216,7 @@ function EditProfile({
 
         <div className={styles.profileSection}>
           <label className={adminModals.input}>
-            Email
+            Email:
             <input
               className={styles.contactInput}
               disabled
@@ -223,9 +226,9 @@ function EditProfile({
           </label>
 
           <label className={adminModals.input}>
-            Phone
+            Phone:
             <input
-              className={styles.contactInput}
+              className={styles.input}
               onChange={event => {
                 const value = event.target.value;
 
@@ -265,38 +268,30 @@ function EditProfile({
 }
 
 function ViewProfile({
-  employeeDocId,
+  employeeData,
   roleData,
   setIsEditMode,
 }: ViewProfileProps) {
-  const [employeeData, setEmployeeData] = useState<EmployeeData>({
-    address: { barangay: '', city: '', houseNumber: '', region: '', street: '' },
-    createdAt: Timestamp.now(),
-    docId: '',
-    email: '',
-    fullName: { firstName: '', lastName: '', middleName: '' },
-    phone: '',
-    role: { docId: '', name: '' },
-  });
+  const [employeeDataState, setEmployeeDataState] = useState<EmployeeData>(employeeData);
   const [isLoading, setIsLoading] = useState(true);
 
-  const fullName = fullNameToString(employeeData.fullName);
+  const fullName = fullNameToString(employeeDataState.fullName);
 
   useEffect(() => {
     async function getEmployeeData() {
       const docSnap = await getDoc(
-        doc(db, collections.employees, employeeDocId)
+        doc(db, collections.employees, employeeDataState.docId)
           .withConverter(getCollectionConverter<Employee>()),
       );
 
       const data = { ...docSnap.data(), docId: docSnap.id };
 
-      setEmployeeData(data);
+      setEmployeeDataState(data);
       setIsLoading(false);
     }
 
     getEmployeeData();
-  }, [employeeDocId]);
+  }, [employeeDataState.docId]);
 
   if (isLoading) {
     return null;
@@ -305,8 +300,10 @@ function ViewProfile({
   return (
     <>
       <div className={styles.nameSection}>
-        <h2>{!fullName ? 'Name not set' : fullName}</h2>
-        <span>{roleData.name}</span>
+        <div>
+          <h2>{!fullName ? 'Name not set' : fullName}</h2>
+          <span>{roleData.name}</span>
+        </div>
 
         <div className={styles.editButtonContainer}>
           <button
@@ -323,23 +320,23 @@ function ViewProfile({
       <div className={styles.profileSection}>
         <div>
           <div>Street:</div>
-          <div>{employeeData.address.street}</div>
+          <div>{employeeDataState.address.street}</div>
         </div>
         <div>
           <div>House no.:</div>
-          <div> {employeeData.address.houseNumber}</div>
+          <div> {employeeDataState.address.houseNumber}</div>
         </div>
         <div>
           <div>Barangay:</div>
-          <div>{employeeData.address.barangay}</div>
+          <div>{employeeDataState.address.barangay}</div>
         </div>
         <div>
           <div>City:</div>
-          <div>{employeeData.address.city}</div>
+          <div>{employeeDataState.address.city}</div>
         </div>
         <div>
           <div>Region:</div>
-          <div>{employeeData.address.region}</div>
+          <div>{employeeDataState.address.region}</div>
         </div>
       </div>
 
@@ -348,11 +345,11 @@ function ViewProfile({
       <div className={styles.profileSection}>
         <div>
           <div>Email:</div>
-          <div>{employeeData.email}</div>
+          <div>{employeeDataState.email}</div>
         </div>
         <div>
           <div>Phone:</div>
-          <div>{employeeData.phone}</div>
+          <div>{employeeDataState.phone}</div>
         </div>
       </div>
     </>

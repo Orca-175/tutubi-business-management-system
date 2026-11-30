@@ -4,6 +4,7 @@
 .editButtonContainer {
     align-self: end;
     flex: 1;
+    padding-bottom: .5rem;
 }
 
 .editButton {
@@ -27,10 +28,24 @@ label > input[type="text"].contactInput {
 }
 
 .nameSection {
-    align-items: center;
+    align-items: end;
     display: flex;
     gap: 1rem;
-    padding: .5rem;
+
+    > :nth-child(1) {
+        align-items: center;
+        display: flex;
+        gap: 1rem;
+    }
+}
+
+.nameSectionInputs {
+    margin: 1rem;
+
+    > * {
+        display: grid;
+        grid-template-columns: 12ch 1fr;
+    }
 }
 
 .profileSection {
@@ -56,5 +71,21 @@ label > input[type="text"].contactInput {
 
 .submitButton {
     @include mixins.button-filled;
+}
+
+@media (max-width: 980px) {
+    .profileSection {
+        columns: 1;
+    }
+
+    .nameSection > .nameSectionInputs {
+        display: block;
+        columns: 1;
+        margin: 1rem;
+
+        > * {
+            margin-bottom: 1rem;
+        }
+    }
 }
 
