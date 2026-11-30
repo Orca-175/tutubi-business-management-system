@@ -1,7 +1,6 @@
-import { BiArrowToLeft, BiArrowToRight } from 'react-icons/bi';
-
 import type { FilterRangeFieldValues } from '../../interfaces/FilterRangeFieldValues';
 
+import { cloneFirestoreData } from '../../utils/helpers/cloneFirestoreData';
 import styles from './FilterInputs.module.scss';
 
 export function FilterDateRangeInput({
@@ -34,7 +33,7 @@ export function FilterDateRangeInput({
             onChange={(event) => {
               const value = event.target.value;
 
-              const tempRangeFieldValues = structuredClone(filterRangeFieldValues);
+              const tempRangeFieldValues = cloneFirestoreData(filterRangeFieldValues);
 
              // Sets min
               if (tempRangeFieldValues[field]) {
@@ -64,7 +63,7 @@ export function FilterDateRangeInput({
             onChange={(event) => {
               const value = event.target.value;
 
-              const tempRangeFieldValues = structuredClone(filterRangeFieldValues);
+              const tempRangeFieldValues = cloneFirestoreData(filterRangeFieldValues);
               // Sets max
               if (tempRangeFieldValues[field]) {
                 tempRangeFieldValues[field][1] = value;
@@ -113,7 +112,7 @@ export function FilterNumberRangeInput({
             onChange={(event) => {
               const value = event.target.value;
 
-              const tempRangeFieldValues = structuredClone(filterRangeFieldValues);
+              const tempRangeFieldValues = cloneFirestoreData(filterRangeFieldValues);
 
              // Sets min
               if (tempRangeFieldValues[field]) {
@@ -143,7 +142,7 @@ export function FilterNumberRangeInput({
             onChange={(event) => {
               const value = event.target.value;
 
-              const tempRangeFieldValues = structuredClone(filterRangeFieldValues);
+              const tempRangeFieldValues = cloneFirestoreData(filterRangeFieldValues);
               // Sets max
               if (tempRangeFieldValues[field]) {
                 tempRangeFieldValues[field][1] = value;

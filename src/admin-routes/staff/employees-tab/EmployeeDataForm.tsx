@@ -11,6 +11,7 @@ import type { StaffInputFormProps } from '../StaffInputFormProps';
 import { getCollectionConverter } from '../../../firebase/converters/collectionConverter';
 import { db } from '../../../firebase/firebase';
 import adminModals from '../../../styles/common-styles/AdminModals.module.scss';
+import { cloneFirestoreData } from '../../../utils/helpers/cloneFirestoreData';
 
 interface Props extends StaffInputFormProps {
   cleanupDataForDialogs?: () => void;
@@ -33,7 +34,7 @@ export function EmployeeDataForm({
 
   const handleChange = <K extends keyof Employee>(field: K, value: Employee[K]) => (
     setEmployeeData(prev => {
-      const newEmployeeData = structuredClone(prev);
+      const newEmployeeData = cloneFirestoreData(prev);
       newEmployeeData[field] = value;
 
       return newEmployeeData;
@@ -99,7 +100,7 @@ export function EmployeeDataForm({
               <select
                 onChange={event => {
                   const [roleId, roleName] = event.target.value.split(',');
-                  const newEmployeeData = structuredClone(employeeData);
+                  const newEmployeeData = cloneFirestoreData(employeeData);
 
                   newEmployeeData.role.docId = roleId;
                   newEmployeeData.role.name = roleName;

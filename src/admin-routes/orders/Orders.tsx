@@ -3,6 +3,7 @@ import type { Order, OrderData } from 'shared/interfaces/firestore-collections';
 import classNames from 'classnames';
 import { useState } from 'react';
 import { BiChevronDown, BiChevronUp, BiSolidEdit, BiSolidTagX } from 'react-icons/bi';
+import { addressToString, fullNameToString } from 'shared/helpers';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 import type { FilterConfig } from '../../interfaces/FilterConfig';
@@ -18,7 +19,6 @@ import { useTableCardButtons } from '../../hooks/useTableCardButtons';
 import { useTabledPage } from '../../hooks/useTabledPage';
 import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
 import { capitalize } from '../../utils/strings';
-import { fullNameToString, addressToString } from 'shared/helpers';
 
 interface OrdersTableProps {
   isDeleteMode: boolean;

@@ -6,6 +6,7 @@ import type { Data, InputFormProps } from './DataFormProps';
 
 import { TabledPageContext } from '../../context/TabledPageContext';
 import { db } from '../../firebase/firebase';
+import { cloneFirestoreData } from '../../utils/helpers/cloneFirestoreData';
 import { DataForm } from './DataForm';
 
 interface Props<T> extends InputFormProps<T> {
@@ -39,7 +40,7 @@ export function EditDataForm<T>(props: Props<T>) {
             }
           }
 
-          const newData = structuredClone(data);
+          const newData = cloneFirestoreData(data);
           delete newData.docId;
 
           await setDoc(doc(db, collectionString, data.docId), newData);

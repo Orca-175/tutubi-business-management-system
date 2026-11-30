@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState } from 'react';
 
 export function useTableCardButtons() {
   const addFormRef = useRef<HTMLDialogElement>(null);

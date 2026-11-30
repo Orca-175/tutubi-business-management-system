@@ -10,6 +10,7 @@ import type { PageInput } from './PageInput';
 
 import { TabledPageContext } from '../../../context/TabledPageContext';
 import { db } from '../../../firebase/firebase';
+import { cloneFirestoreData } from '../../../utils/helpers/cloneFirestoreData';
 import { getNewRoleData } from '../helpers/getNewRoleData';
 import { RoleDataForm } from './RoleDataForm';
 
@@ -45,7 +46,7 @@ export function EditRoleDataForm({
       heading={'Edit role'}
       onSubmit={async () => {
         try {
-          const newRoleData = await getNewRoleData(structuredClone(roleData), pageInputs);
+          const newRoleData = await getNewRoleData(cloneFirestoreData(roleData), pageInputs);
 
           // TODO: Form validation. Fail when empty fields
 

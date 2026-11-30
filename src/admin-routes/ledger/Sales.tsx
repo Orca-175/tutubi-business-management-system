@@ -3,6 +3,7 @@ import type { SaleData } from 'shared/interfaces/firestore-collections';
 import classNames from 'classnames';
 import { and, collection, doc, getDoc, getDocs, limit, orderBy, query, startAt } from 'firebase/firestore';
 import { useContext, useEffect, useState } from 'react';
+import { BiChevronDown, BiChevronUp } from 'react-icons/bi';
 
 import { ApplyFiltersButton } from '../../components/FilterInputs/ApplyFiltersButton';
 import { FilterSelectInput, FilterTextInput } from '../../components/FilterInputs/FilterInputs';
@@ -16,7 +17,6 @@ import { usePagination } from '../../hooks/usePagination';
 import { useRangeFilters } from '../../hooks/useRangeFilters';
 import common from '../../styles/common-styles/AdminCommon.module.scss';
 import { LedgerTabContext } from './LedgerTabContext';
-import { BiChevronUp, BiChevronDown } from 'react-icons/bi';
 
 export function Sales() {
   const [salesData, setSalesData] = useState<SaleData[]>([]);

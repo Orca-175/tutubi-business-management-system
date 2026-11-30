@@ -5,6 +5,7 @@ import type { FormMessage } from '../../interfaces/FormMessage';
 import type { Data, InputFormProps } from './DataFormProps';
 
 import adminModals from '../../styles/common-styles/AdminModals.module.scss';
+import { cloneFirestoreData } from '../../utils/helpers/cloneFirestoreData';
 
 interface Props<T> extends InputFormProps<T> {
   // Clears the data used by the dialog forms of table
@@ -42,7 +43,7 @@ export function DataForm<T>({
   };
 
   const handleNestedChange = (field: string, value: boolean | number | string) => {
-    const tempData = structuredClone(data);
+    const tempData = cloneFirestoreData(data);
     const deepestField = field.split('.').at(-1);
 
     const deepestObjectInTempData = getDeepestObject(tempData, field);

@@ -13,6 +13,7 @@ import type { PageInput } from './PageInput';
 import { getCollectionConverter } from '../../../firebase/converters/collectionConverter';
 import { db } from '../../../firebase/firebase';
 import adminModals from '../../../styles/common-styles/AdminModals.module.scss';
+import { cloneFirestoreData } from '../../../utils/helpers/cloneFirestoreData';
 import styles from './RoleDataForm.module.scss';
 
 interface Props extends StaffInputFormProps {
@@ -93,7 +94,7 @@ export function RoleDataForm({
               Name
               <input
                 onChange={(event) => setRoleData(prev => {
-                  const newRole = structuredClone(prev);
+                  const newRole = cloneFirestoreData(prev);
                   newRole.name = event.target.value;
 
                   return newRole;
@@ -107,7 +108,7 @@ export function RoleDataForm({
               Description
               <input
                 onChange={(event) => setRoleData(prev => {
-                  const newRole = structuredClone(prev);
+                  const newRole = cloneFirestoreData(prev);
                   newRole.description = event.target.value;
 
                   return newRole;
