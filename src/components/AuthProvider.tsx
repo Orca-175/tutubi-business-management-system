@@ -22,6 +22,7 @@ export function AuthProvider() {
     async function getAdminUserData(user: User) {
       if (!user) {
         setEmployeeData(null);
+        setIsLoading(false);
         return;
       }
 
@@ -96,24 +97,24 @@ export function AuthProvider() {
     });
   }, [user, isSuperuser]);
 
-  if (isLoading) {
+  if (isLoading || (isSuperuser && !settings)) {
     return null;
   } else if (!user) {
     // TODO: Make login required page to replace this redirect
     return <Navigate to={'/'} />;
-  } else {
-    return (
-      <AuthContext value={{
-        employeeData: employeeData,
-        isLoading: isLoading,
-        isSuperuser: isSuperuser,
-        roleData: roleData,
-        settings: settings,
-        user: user,
-      }}>
-        <Outlet />
-      </AuthContext>
-    );
   }
+
+  return (
+    <AuthContext value={{
+      employeeData: employeeData,
+      isLoading: isLoading,
+      isSuperuser: isSuperuser,
+      roleData: roleData,
+      settings: settings,
+      user: user,
+    }}>
+      <Outlet />
+    </AuthContext>
+  );
 }
 
