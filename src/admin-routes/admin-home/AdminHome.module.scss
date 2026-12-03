@@ -1,0 +1,40 @@
+@use '../../styles/mixins.scss';
+
+.chartCard {
+    @include mixins.card;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.kpiCards {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(4, 1fr);
+}
+
+.forecasts {
+    display: flex;
+    gap: 2rem;
+    padding-left: 16rem;
+    padding-right: 1rem;
+    min-width: max-content;
+}
+
+.forecastsContainer {
+    overflow-x: auto;
+    padding: 1rem;
+    padding-left: 0;
+}
+
+hr.forecastsDivider {
+    margin-bottom: 1rem;
+}
+
+.reports {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 1fr 1fr;
+    margin-bottom: 2rem;
+}
+

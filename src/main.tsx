@@ -6,9 +6,9 @@ import './styles/global.scss';
 import './styles/index.scss';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 
+import { AdminHome } from './admin-routes/admin-home/AdminHome';
 import { AdminLogin } from './admin-routes/authentication/AdminLogin';
 import { AdminRequired } from './admin-routes/authentication/AdminRequired';
-import { AdminHome } from './admin-routes/home/Home';
 import { Inventory } from './admin-routes/inventory/Inventory';
 import { AdminLayout } from './admin-routes/layout/AdminLayout';
 import { Ledger } from './admin-routes/ledger/Ledger';
