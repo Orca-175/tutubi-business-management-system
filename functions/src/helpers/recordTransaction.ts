@@ -1,7 +1,7 @@
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/https';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
-import { LedgerEntry, Purchase, Sale } from 'shared/interfaces/firestore-collections';
+import { LedgerEntry, LedgerPurchase, LedgerSale } from 'shared/interfaces/firestore-collections';
 
 const db = getFirestore();
 
@@ -14,8 +14,8 @@ interface TransactionInfo {
     account: string;
     value: number;
   },
-  purchase?: Purchase,
-  sale?: Sale,
+  purchase?: LedgerPurchase,
+  sale?: LedgerSale,
 }
 
 export async function recordTransaction(transactionInfo: TransactionInfo) {
@@ -33,7 +33,7 @@ export async function recordTransaction(transactionInfo: TransactionInfo) {
     );
   }
 
-  const collection = purchase ? collections.purchases : collections.sales;
+  const collection = purchase ? collections.ledgerPurchases : collections.ledgerSales;
 
   const debitRef = db.collection('ledger').doc();
   const creditRef = db.collection('ledger').doc();
@@ -42,7 +42,7 @@ export async function recordTransaction(transactionInfo: TransactionInfo) {
 
   const countRef = db.collection('counts').doc('transactions');
 
-  const saleOrPurchase: Purchase | Sale = (purchase ? purchase : sale)!;
+  const saleOrPurchase: LedgerPurchase | LedgerSale = (purchase ? purchase : sale)!;
 
 
   await db.runTransaction(async (transaction) => {
@@ -57,10 +57,10 @@ export async function recordTransaction(transactionInfo: TransactionInfo) {
         createdAt: Timestamp.now(),
         credit: 0,
         debit: debit.value,
-        entryType: 0,
+        entryType: 'debit',
         referenceId: saleOrPurchaseRef.id,
         transactionId: count,
-        transactionType: collection === collections.purchases ? 'Purchase' : 'Sale',
+        transactionType: collection === collections.ledgerPurchases ? 'Purchase' : 'Sale',
     };
 
     const creditEntry: LedgerEntry = {
@@ -69,10 +69,10 @@ export async function recordTransaction(transactionInfo: TransactionInfo) {
       createdAt: Timestamp.now(),
       credit: credit.value,
       debit: 0,
-      entryType: 1,
+      entryType: 'credit',
       referenceId: saleOrPurchaseRef.id,
       transactionId: count,
-      transactionType: collection === collections.purchases ? 'Purchase' : 'Sale',
+      transactionType: collection === collections.ledgerPurchases ? 'Purchase' : 'Sale',
     };
 
     transaction.create(debitRef, {

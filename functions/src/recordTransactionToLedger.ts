@@ -1,5 +1,5 @@
 import { onCall } from 'firebase-functions/https';
-import { Purchase, Sale } from 'shared/interfaces/firestore-collections';
+import { LedgerPurchase, LedgerSale } from 'shared/interfaces/firestore-collections';
 
 import { recordTransaction } from './helpers/recordTransaction';
 
@@ -14,8 +14,8 @@ interface Arguments {
     account: string;
     value: number;
   },
-  purchase?: Purchase;
-  sale?: Sale;
+  purchase?: LedgerPurchase;
+  sale?: LedgerSale;
 }
 
 // Add sale/purchase details of a transaction to their respective collections

@@ -5,7 +5,7 @@ export interface LedgerEntry extends FirestoreDocument {
   collection: string; // The collection where the document of referenceId is stored
   credit:number;
   debit: number;
-  entryType: 'credit' | 'debit'; // 0 for debit. Used for ensuring that debits can come before credits when fetched
+  entryType: 'credit' | 'debit';
   referenceId: string;
   transactionId: number;
   transactionType: 'Purchase' | 'Sale';

@@ -32,8 +32,8 @@ export const writeEmployeeFilterFieldOptions = getWriteFilterFieldOptions(collec
 export const writeLedgerFilterFieldOptions = getWriteFilterFieldOptions(collections.ledger);
 export const writeOrderFilterFieldOptions = getWriteFilterFieldOptions(collections.orders);
 export const writeProductFilterFieldOptions = getWriteFilterFieldOptions(collections.products);
-export const writePurchaseFilterFieldOptions = getWriteFilterFieldOptions(collections.purchases);
-export const writeSaleFilterFieldOptions = getWriteFilterFieldOptions(collections.sales);
+export const writePurchaseFilterFieldOptions = getWriteFilterFieldOptions(collections.ledgerPurchases);
+export const writeSaleFilterFieldOptions = getWriteFilterFieldOptions(collections.ledgerSales);
 export const writeSupplierFilterFieldOptions = getWriteFilterFieldOptions(collections.suppliers);
 export const writeRoleFilterFieldOptions = getWriteFilterFieldOptions(collections.roles);
 
