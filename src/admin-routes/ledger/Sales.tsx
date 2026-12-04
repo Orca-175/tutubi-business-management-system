@@ -1,12 +1,13 @@
-import type { SaleData } from 'shared/interfaces/firestore-collections';
+import type { LedgerSaleData } from 'shared/interfaces/firestore-collections';
 
 import classNames from 'classnames';
 import { and, collection, doc, getDoc, getDocs, limit, orderBy, query, startAt } from 'firebase/firestore';
-import { useContext, useEffect, useState } from 'react';
+import { Fragment, useContext, useEffect, useState } from 'react';
 import { BiChevronDown, BiChevronUp } from 'react-icons/bi';
+import { fullNameToString } from 'shared/helpers';
 
 import { ApplyFiltersButton } from '../../components/FilterInputs/ApplyFiltersButton';
-import { FilterSelectInput, FilterTextInput } from '../../components/FilterInputs/FilterInputs';
+import { FilterTextInput } from '../../components/FilterInputs/FilterInputs';
 import { FilterDateRangeInput, FilterNumberRangeInput } from '../../components/FilterInputs/FilterRangeInputs';
 import { PaginationButtons } from '../../components/PaginationButtons/PaginationButtons';
 import { sales } from '../../constants/firebaseCollectionStrings';
@@ -15,11 +16,12 @@ import { db } from '../../firebase/firebase';
 import { useFilters } from '../../hooks/useFilters';
 import { usePagination } from '../../hooks/usePagination';
 import { useRangeFilters } from '../../hooks/useRangeFilters';
-import common from '../../styles/common-styles/AdminCommon.module.scss';
+import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
+import { handleExpandTable } from '../../utils/helpers/handleExpandTable';
 import { LedgerTabContext } from './LedgerTabContext';
 
 export function Sales() {
-  const [salesData, setSalesData] = useState<SaleData[]>([]);
+  const [salesData, setSalesData] = useState<LedgerSaleData[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [orderByString, setOrderByString] = useState('createdAt');
   const [orderByDirection, setOrderByDirection] = useState<'asc' | 'desc'>('desc');
@@ -162,9 +164,9 @@ export function Sales() {
 
   return (
     <>
-      <div className={common.toggleFiltersButtonContainer}>
+      <div className={adminCommon.toggleFiltersButtonContainer}>
         <button
-          className={common.toggleFiltersButton}
+          className={adminCommon.toggleFiltersButton}
           onClick={() => setAreFiltersExpanded(prev => !prev)}
         >
           {areFiltersExpanded ? (
@@ -182,27 +184,19 @@ export function Sales() {
       </div>
 
       {(areFiltersExpanded && Object.keys(filterFieldOptions).length > 0) &&
-        <div className={common.filters}>
-          <div className={common.filterInputs}>
-            <div className={common.normalInputs}>
+        <div className={adminCommon.filters}>
+          <div className={adminCommon.filterInputs}>
+            <div className={adminCommon.normalInputs}>
               <FilterTextInput
-                field="customer"
+                field="customerNameString"
                 filterFieldValues={filterFieldValues}
-                id="customer"
+                id="customerNameString"
                 label="Customer"
-                setFilterFieldValues={setFilterFieldValues}
-              />
-              <FilterSelectInput
-                field="product"
-                filterFieldValues={filterFieldValues}
-                id="product"
-                label="Product"
-                options={filterFieldOptions.product}
                 setFilterFieldValues={setFilterFieldValues}
               />
             </div>
 
-            <div className={common.rangeInputs}>
+            <div className={adminCommon.rangeInputs}>
               <FilterDateRangeInput
                 field="createdAt"
                 filterRangeFieldValues={filterRangeFieldValues}
@@ -211,30 +205,16 @@ export function Sales() {
                 setFilterRangeFieldValues={setFilterRangeFieldValues}
               />
               <FilterNumberRangeInput
-                field="price"
+                field="grandTotal"
                 filterRangeFieldValues={filterRangeFieldValues}
-                id="price"
-                label="Price"
-                setFilterRangeFieldValues={setFilterRangeFieldValues}
-              />
-              <FilterNumberRangeInput
-                field="quantity"
-                filterRangeFieldValues={filterRangeFieldValues}
-                id="quantity"
-                label="Quantity"
-                setFilterRangeFieldValues={setFilterRangeFieldValues}
-              />
-              <FilterNumberRangeInput
-                field="total"
-                filterRangeFieldValues={filterRangeFieldValues}
-                id="total"
+                id="grandTotal"
                 label="Total"
                 setFilterRangeFieldValues={setFilterRangeFieldValues}
               />
             </div>
           </div>
 
-          <div className={common.filterButtonContainer}>
+          <div className={adminCommon.filterButtonContainer}>
             <ApplyFiltersButton
               onClick={() => {
                 applyFilters();
@@ -246,8 +226,8 @@ export function Sales() {
         </div>
       }
 
-      <div className={common.card}>
-        <div className={common.tableContainer}>
+      <div className={adminCommon.card}>
+        <div className={adminCommon.tableContainer}>
           {isLoading ? (
             'Loading...'
           ) : salesData.length === 0 ? (
@@ -278,41 +258,85 @@ export function Sales() {
 }
 
 function SalesTable({ salesData, tabCursor }: {
-  salesData: SaleData[];
+  salesData: LedgerSaleData[];
   tabCursor: string;
 }) {
+  const [expanded, setExpanded] = useState<string[]>([]);
+
   return (
-    <table className={common.tableAdmin}>
+    <table className={adminCommon.tableAdmin}>
       <thead>
         <tr>
           <th>Transaction</th>
           <th>Created at</th>
           <th>Customer</th>
-          <th>Product</th>
-          <th>Price</th>
-          <th>Quantity</th>
           <th>Total</th>
+          <th className={adminCommon.tableButtonHeading}>More</th>
         </tr>
       </thead>
       <tbody>
-        {salesData.map(saleData => {
-          const createdAt = saleData.createdAt.toDate().toLocaleDateString();
+        {salesData.map(data => {
+          const createdAt = data.createdAt.toDate().toLocaleDateString();
 
           return (
-            <tr
-              className={
-                classNames(saleData.docId === tabCursor  && common.highlightRow)
-              }
-              key={saleData.docId}
-            >
-              <td>{saleData.transactionId}</td>
-              <td>{createdAt}</td>
-              <td>{saleData.customer}</td>
-              <td>{saleData.product}</td>
-              <td>PHP {saleData.price}</td>
-              <td>{saleData.quantity} kg</td>
-              <td>PHP {saleData.total}</td>
-            </tr>
+            <Fragment key={data.docId}>
+              <tr
+                className={
+                  classNames(data.docId === tabCursor  && adminCommon.highlightRow)
+                }
+                key={data.docId}
+              >
+                <td>{data.transactionId}</td>
+                <td>{createdAt}</td>
+                <td>{fullNameToString(data.customerName)}</td>
+                <td>PHP {data.grandTotal}</td>
+                <td>
+                  <button
+                    className={adminCommon.tableButtonNormal}
+                    onClick={() => {
+                      handleExpandTable(setExpanded, expanded, data.docId);
+                    }}
+                  >
+                    {expanded.includes(data.docId) ? (
+                      <BiChevronUp />
+                    ) : (
+                      <BiChevronDown />
+                    )}
+                  </button>
+                </td>
+              </tr>
+
+              <tr>
+                <td colSpan={5}>
+                  <div className={adminCommon.subtableContainer}>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Product</th>
+                          <th>Quantity</th>
+                          <th>Bought at</th>
+                          <th>Sold at</th>
+                          <th>Profit</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.itemList.map(item => {
+                          return (
+                            <tr key={item.productId}>
+                              <td>{item.productName}</td>
+                              <td>{item.quantity}</td>
+                              <td>{item.priceCost}</td>
+                              <td>{item.priceSold}</td>
+                              <td>{item.grossProfit}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </td>
+              </tr>
+            </Fragment>
           );
         })}
       </tbody>

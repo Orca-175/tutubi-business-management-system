@@ -1,5 +1,5 @@
 
-import type { PurchaseData } from 'shared/interfaces/firestore-collections';
+import type { LedgerPurchaseData } from 'shared/interfaces/firestore-collections';
 
 import classNames from 'classnames';
 import { and, collection, doc, getDoc, getDocs, limit, orderBy, query, startAt } from 'firebase/firestore';
@@ -16,12 +16,12 @@ import { db } from '../../firebase/firebase';
 import { useFilters } from '../../hooks/useFilters';
 import { usePagination } from '../../hooks/usePagination';
 import { useRangeFilters } from '../../hooks/useRangeFilters';
-import common from '../../styles/common-styles/AdminCommon.module.scss';
-import { capitalize } from '../../utils/strings';
+import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
+import { handleExpandTable } from '../../utils/helpers/handleExpandTable';
 import { LedgerTabContext } from './LedgerTabContext';
 
 export function Purchases() {
-  const [purchasesData, setPurchaseData] = useState<PurchaseData[]>([]);
+  const [purchasesData, setPurchaseData] = useState<LedgerPurchaseData[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [orderByString, setOrderByString] = useState('createdAt');
   const [orderByDirection, setOrderByDirection] = useState<'asc' | 'desc'>('desc');
@@ -164,9 +164,9 @@ export function Purchases() {
 
   return (
     <>
-      <div className={common.toggleFiltersButtonContainer}>
+      <div className={adminCommon.toggleFiltersButtonContainer}>
         <button
-          className={common.toggleFiltersButton}
+          className={adminCommon.toggleFiltersButton}
           onClick={() => setAreFiltersExpanded(prev => !prev)}
         >
           {areFiltersExpanded ? (
@@ -185,28 +185,20 @@ export function Purchases() {
 
       {(areFiltersExpanded && Object.keys(filterFieldOptions).length > 0) &&
         <>
-          <div className={common.filters}>
-            <div className={common.filterInputs}>
-              <div className={common.normalInputs}>
+          <div className={adminCommon.filters}>
+            <div className={adminCommon.filterInputs}>
+              <div className={adminCommon.normalInputs}>
                 <FilterSelectInput
-                  field="source"
+                  field="supplierName"
                   filterFieldValues={filterFieldValues}
-                  id="source"
-                  label="Source"
+                  id="supplierName"
+                  label="Supplier"
                   options={filterFieldOptions.source}
-                  setFilterFieldValues={setFilterFieldValues}
-                />
-                <FilterSelectInput
-                  field="product"
-                  filterFieldValues={filterFieldValues}
-                  id="product"
-                  label="Product"
-                  options={filterFieldOptions.product}
                   setFilterFieldValues={setFilterFieldValues}
                 />
               </div>
 
-              <div className={common.rangeInputs}>
+              <div className={adminCommon.rangeInputs}>
                 <FilterDateRangeInput
                   field="createdAt"
                   filterRangeFieldValues={filterRangeFieldValues}
@@ -215,30 +207,16 @@ export function Purchases() {
                   setFilterRangeFieldValues={setFilterRangeFieldValues}
                 />
                 <FilterNumberRangeInput
-                  field="price"
+                  field="grandTotal"
                   filterRangeFieldValues={filterRangeFieldValues}
-                  id="price"
-                  label="Price"
-                  setFilterRangeFieldValues={setFilterRangeFieldValues}
-                />
-                <FilterNumberRangeInput
-                  field="quantity"
-                  filterRangeFieldValues={filterRangeFieldValues}
-                  id="quantity"
-                  label="Quantity"
-                  setFilterRangeFieldValues={setFilterRangeFieldValues}
-                />
-                <FilterNumberRangeInput
-                  field="total"
-                  filterRangeFieldValues={filterRangeFieldValues}
-                  id="total"
+                  id="grandTotal"
                   label="Total"
                   setFilterRangeFieldValues={setFilterRangeFieldValues}
                 />
               </div>
             </div>
 
-            <div className={common.filterButtonContainer}>
+            <div className={adminCommon.filterButtonContainer}>
               <ApplyFiltersButton
                 onClick={() => {
                   applyFilters();
@@ -251,8 +229,8 @@ export function Purchases() {
         </>
       }
 
-      <div className={common.card}>
-        <div className={common.tableContainer}>
+      <div className={adminCommon.card}>
+        <div className={adminCommon.tableContainer}>
           {isLoading ? (
             'Loading...'
           ) : purchasesData.length === 0 ? (
@@ -283,91 +261,78 @@ export function Purchases() {
 }
 
 function PurchasesTable({ purchasesData, tabCursor }: {
-  purchasesData: PurchaseData[];
+  purchasesData: LedgerPurchaseData[];
   tabCursor: string;
 }) {
   const [expanded, setExpanded] = useState<string[]>([]);
 
   return (
-    <table className={common.tableAdmin}>
+    <table className={adminCommon.tableAdmin}>
       <thead>
         <tr>
           <th>Transaction</th>
           <th>Created at</th>
-          <th>Source</th>
-          <th>Product</th>
-          <th>Price</th>
-          <th>Quantity</th>
+          <th>Supplier</th>
           <th>Total</th>
-          <th className={common.tableButtonHeading}>More</th>
+          <th className={adminCommon.tableButtonHeading}>More</th>
         </tr>
       </thead>
       <tbody>
-        {purchasesData.map(purchaseData => {
-          const purchaseInfo = purchaseData.purchaseInfo;
-          const createdAt = purchaseData.createdAt.toDate().toLocaleDateString();
+        {purchasesData.map(data => {
+          const createdAt = data.createdAt.toDate().toLocaleDateString();
 
           return (
-            <Fragment key={purchaseData.docId}>
+            <Fragment key={data.docId}>
               <tr
-                className={classNames(purchaseData.docId === tabCursor && common.highlightRow)}
-                key={purchaseData.docId}
+                className={classNames(data.docId === tabCursor && adminCommon.highlightRow)}
+                key={data.docId}
               >
-                <td>{purchaseData.transactionId}</td>
+                <td>{data.transactionId}</td>
                 <td>{createdAt}</td>
-                <td>{purchaseData.source}</td>
-                <td>{purchaseData.product}</td>
-                <td>PHP {purchaseData.price}</td>
-                <td>{purchaseData.quantity} kg</td>
-                <td>PHP {purchaseData.total}</td>
-                {purchaseInfo &&
-                  <td className={common.tableButtonCell}>
-                    <button
-                      className={common.tableButtonNormal}
-                      onClick={() => {
-                        if (expanded.includes(purchaseData.docId)) {
-                          setExpanded(expanded.toSpliced(expanded.findIndex(id => id === purchaseData.docId), 1));
-                        } else {
-                          const tempExpanded = [...expanded];
-                          tempExpanded.push(purchaseData.docId);
-                          setExpanded(tempExpanded);
-                        }
-                      }}
-                    >
-                      {expanded.includes(purchaseData.docId) ? (
-                        <BiChevronUp />
-                      ) : (
-                        <BiChevronDown />
-                      )}
-                    </button>
-                  </td>
-                }
+                <td>{data.supplierName}</td>
+                <td>{data.grandTotal}</td>
+                <td>
+                  <button
+                    className={adminCommon.tableButtonNormal}
+                    onClick={() => {
+                      handleExpandTable(setExpanded, expanded, data.docId);
+                    }}
+                  >
+                    {expanded.includes(data.docId) ? (
+                      <BiChevronUp />
+                    ) : (
+                      <BiChevronDown />
+                    )}
+                  </button>
+                </td>
               </tr>
 
-              {purchaseInfo && expanded.includes(purchaseData.docId) &&
-                <tr>
-                  <td colSpan={8}>
-                    <div className={common.subtableContainer}>
-                      <table>
-                        <thead>
+              <tr>
+                <td colSpan={4}>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th>Bought at</th>
+                        <th>Quantity</th>
+                        <th>Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.itemList.map(item => {
+                        return (
                           <tr>
-                            {Object.keys(purchaseInfo).map(key => {
-                              return <th>{key}</th>;
-                            })}
+                            <td>{item.productName}</td>
+                            <td>{item.priceCost}</td>
+                            <td>{item.quantity}</td>
+                            <td>{item.total}</td>
                           </tr>
-                        </thead>
-                        <tbody>
-                          <tr>
-                            {Object.values(purchaseInfo).map(value => (
-                              <td>{capitalize(String(value))}</td>
-                            ))}
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </td>
-                </tr>
-              }
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </td>
+              </tr>
             </Fragment>
           );
         })}
