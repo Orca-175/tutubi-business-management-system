@@ -1,4 +1,21 @@
+@use '../../styles/colors.scss';
 @use '../../styles/mixins.scss';
+
+.cardProfit {
+    color: colors.$primary;
+}
+
+.cardRevenue {
+    color: colors.$success;
+}
+
+.cardSpoilage {
+    color: colors.$danger;
+}
+
+.cardStockout {
+    color: colors.$warning;
+}
 
 .chartCard {
     @include mixins.card;
@@ -16,7 +33,7 @@
 .forecasts {
     display: flex;
     gap: 2rem;
-    padding-left: 16rem;
+    padding-left: 20%;
     padding-right: 1rem;
     min-width: max-content;
 }
@@ -25,6 +42,16 @@
     overflow-x: auto;
     padding: 1rem;
     padding-left: 0;
+}
+
+.headingContainer {
+    align-items: center;
+    display: flex;
+    gap: .75rem;
+
+    > span {
+        margin-top: .40rem;
+    }
 }
 
 hr.forecastsDivider {

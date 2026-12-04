@@ -19,7 +19,7 @@ export function DashboardLineChart<T>({
 }: Props<T>) {
   return (
     <div className={adminHome.chartCard}>
-      <h2>{label}</h2>
+      <h3>{label}</h3>
       <LineChart
         data={data}
         height={300}

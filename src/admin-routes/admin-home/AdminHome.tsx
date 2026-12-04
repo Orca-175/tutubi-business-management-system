@@ -1,6 +1,11 @@
+import { BiLineChart, BiSolidPieChart, BiSolidSkull, BiWallet } from 'react-icons/bi';
+
 import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
 import styles from './AdminHome.module.scss';
+import { DashboardBarChart } from './DashboardBarChart';
 import { DashboardLineChart } from './DashboardLineChart';
+import { KpiCard } from './KpiCard';
+import { Bar, XAxis, YAxis } from 'recharts';
 
 export function AdminHome() {
   const {
@@ -8,41 +13,69 @@ export function AdminHome() {
     forecastProducts,
     grossProfit,
     salesTrend,
+    topProducts,
     totalOrders,
     totalRevenue,
   } = mockData();
 
   return (
     <div className={adminCommon.root}>
-      <h2>Reports</h2>
+      <div className={styles.headingContainer}>
+        <h2>Reports</h2>
+        <span>This week</span>
+      </div>
 
       <hr />
 
       <div className={styles.kpiCards}>
-        <div className={adminCommon.card}>
-        </div>
-        <div className={adminCommon.card}>
-        </div>
-        <div className={adminCommon.card}>
-        </div>
-        <div className={adminCommon.card}>
-        </div>
+        <KpiCard
+          label="Total Revenue"
+        >
+          <BiLineChart className={styles.cardRevenue} />
+          <div>
+            {totalRevenue}
+          </div>
+        </KpiCard>
+
+        <KpiCard
+          label="Gross Profit"
+        >
+          <BiWallet className={styles.cardProfit} />
+          <div>
+            {grossProfit}
+          </div>
+        </KpiCard>
+
+        <KpiCard
+          label="Stockout Risk"
+        >
+          <BiSolidPieChart className={styles.cardStockout} />
+          <div>
+            {alertsSummary.spoilageRiskBatches}
+          </div>
+        </KpiCard>
+
+        <KpiCard
+          label="Spoilage Risk"
+        >
+          <BiSolidSkull className={styles.cardSpoilage} />
+          <div>
+            {alertsSummary.stockoutRiskProducts}
+          </div>
+        </KpiCard>
       </div>
 
       <div className={styles.reports}>
-        <DashboardLineChart
-          data={salesTrend}
-          label="This is a label"
-          lineDataKeys={[
-            'revenue',
-            'profit',
-          ]}
-          xAxisDataKey={'day'}
-        />
+        <DashboardBarChart
+          data={topProducts}
+          label="Top Products"
+        >
+          <TopProductsAxes />
+        </DashboardBarChart>
 
         <DashboardLineChart
           data={salesTrend}
-          label="This is a label"
+          label="Sales Trend (Past 30 Days)"
           lineDataKeys={[
             'revenue',
             'profit',
@@ -51,7 +84,10 @@ export function AdminHome() {
         />
       </div>
 
-      <h2>Forecasts</h2>
+      <div className={styles.headingContainer}>
+        <h2>Forecasts</h2>
+        <span>Today</span>
+      </div>
 
       <hr className={styles.forecastsDivider} />
 
@@ -92,6 +128,40 @@ export function AdminHome() {
         </div>
       </div>
     </div>
+  );
+}
+
+function TopProductsAxes() {
+  return (
+    <>
+      <XAxis dataKey="name" />
+
+      {['revenue','kgSold'].map((key, index, barDataKeys) => {
+        const dataKey = key as string;
+        const hue = (273 + (index / barDataKeys.length) * 360) % 360;
+
+        return (
+          <>
+            <YAxis
+              dataKey={dataKey}
+              orientation={index === 0 ? 'left' : 'right'}
+              tickFormatter={index === 0 ? (
+                (value) => `₱${(value / 1000).toFixed(0)}k`
+              ) : (
+                (value) => `${value} kg`
+              )}
+              yAxisId={dataKey}
+            />
+
+            <Bar
+              dataKey={dataKey}
+              fill={`hsl(${hue}, 50%, 50%)`}
+              yAxisId={dataKey}
+            />
+          </>
+        );
+      })}
+    </>
   );
 }
 
@@ -237,12 +307,20 @@ function mockData() {
       },
     },
   };
+  const topProducts = [
+    { kgSold: 180, name: 'Giniling (Ground Pork)', revenue: 50400 },
+    { kgSold: 150, name: 'Buto\'t Balat (Chicken)', revenue: 24000 },
+    { kgSold: 90,    name: 'Liempo (Pork Belly)',  revenue: 31500 },
+    { kgSold: 45,      name: 'Bistek Cut (Beef)',  revenue: 24750 },
+    { kgSold: 25,       name: 'Pata (Pork Hock)',  revenue: 5500  },
+  ];
 
   return {
     alertsSummary,
     forecastProducts,
     grossProfit,
     salesTrend,
+    topProducts,
     topProductsByVolume,
     totalOrders,
     totalRevenue,

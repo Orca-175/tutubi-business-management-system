@@ -1,0 +1,20 @@
+.cardContent {
+    align-items: center;
+    display: flex;
+    gap: 1rem;
+    > :nth-child(1) {
+        height: 3rem;
+        width: 3rem;
+    }
+
+    > :nth-child(2) {
+        flex: 1;
+        font-size: 1.5rem;
+        text-align: center;
+    }
+}
+
+.label {
+    margin-bottom: 1rem;
+}
+
