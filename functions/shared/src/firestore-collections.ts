@@ -10,17 +10,17 @@ export type { InventorySummary, InventorySummaryData } from './interfaces/firest
 
 export type { LedgerEntry, LedgerEntryData } from './interfaces/firestore-collections/LedgerEntry.js';
 
+export type { LedgerPurchase, LedgerPurchaseData } from './interfaces/firestore-collections/LedgerPurchase.js';
+
+export type { LedgerSale, LedgerSaleData } from './interfaces/firestore-collections/LedgerSale.js';
+
 export type { Order, OrderData } from './interfaces/firestore-collections/Order.js';
 
 export type { Page, PageData } from './interfaces/firestore-collections/Page.js';
 
 export type { Product, ProductData } from './interfaces/firestore-collections/Product.js';
 
-export type { Purchase, PurchaseData } from './interfaces/firestore-collections/Purchase.js';
-
 export type { Role, RoleData } from './interfaces/firestore-collections/Role.js';
-
-export type { Sale, SaleData } from './interfaces/firestore-collections/Sale.js';
 
 export type { Settings } from './interfaces/firestore-collections/Settings.js';
 

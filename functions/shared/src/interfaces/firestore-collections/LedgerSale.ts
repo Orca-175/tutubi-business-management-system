@@ -1,7 +1,7 @@
 import type { FullName } from '../FullName.js';
 import type { FirestoreDocument } from './FirestoreDocument.js';
 
-export interface Sale extends FirestoreDocument {
+export interface LedgerSale extends FirestoreDocument {
   // '' when customerName is 'Walk-in'
   // Otherwise, the Auth UUID of the customer in the system
   customerId: string;
@@ -11,15 +11,24 @@ export interface Sale extends FirestoreDocument {
   // client portal
   customerName: FullName;
 
-  price: number;
-  product: string;
-  productId: string;
-  quantity: number;
-  total: number;
+  // Customer's full name as a queryable string
+  customerNameString: string;
+
+  grandTotal: number;
+  itemList: {
+    grossProfit: number;
+    priceCost: number;
+    priceSold: number;
+    productId: string;
+    productName: string;
+    quantity: number;
+  }[];
+
+  // Set automatically
   transactionId: number;
 }
 
-export interface SaleData extends Sale {
+export interface LedgerSaleData extends LedgerSale {
   docId: string;
 }
 
