@@ -2,7 +2,7 @@ import { getFirestore, QueryDocumentSnapshot, Timestamp } from 'firebase-admin/f
 import { DocumentSnapshot } from 'firebase-admin/firestore';
 import { onDocumentWritten } from 'firebase-functions/firestore';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
-import { InventoryEntry, Order } from 'shared/interfaces/firestore-collections';
+import { InventoryEntry, LedgerSale, Order } from 'shared/interfaces/firestore-collections';
 
 import { recordTransaction } from './helpers/recordTransaction';
 
@@ -26,25 +26,37 @@ export const handleOrderWrites = onDocumentWritten(`${collections.orders}/{order
 });
 
 async function recordConfirmedOrderToLedger(confirmedOrder: Order) {
+  const itemList: LedgerSale['itemList'] = confirmedOrder.itemList.map(item => {
+    return {
+      priceCost: item.priceCost,
+      priceSold: item.priceSold,
+      productId: item.productId,
+      productName: item.productName,
+      profit: item.profit,
+      quantity: item.quantity,
+      totalCost: item.totalCost,
+      totalRevenue: item.totalRevenue,
+    };
+  });
+
   recordTransaction({
     credit: {
       account: 'Sales Revenue',
-      value: confirmedOrder.total,
+      value: confirmedOrder.totalRevenue,
     },
     debit: {
       account: 'Cash',
-      value: confirmedOrder.total,
+      value: confirmedOrder.totalRevenue,
     },
     sale: {
       createdAt: Timestamp.now(),
       customerId: confirmedOrder.customerId,
       customerName: confirmedOrder.customerName,
-      price: confirmedOrder.price,
-      product: confirmedOrder.productName,
-      productId: confirmedOrder.productId,
-      quantity: confirmedOrder.quantity,
-      total: confirmedOrder.total,
+      customerNameString: confirmedOrder.customerNameString,
+      itemList: itemList,
       transactionId: 0,
+      totalProfit: confirmedOrder.totalProfit,
+      totalRevenue: confirmedOrder.totalRevenue,
     },
   });
 }
@@ -65,58 +77,67 @@ async function writeBatchInfoFromOrder(before: DocumentSnapshot, after: Document
     };
 
     const now = Timestamp.now();
-    // Find batches that have more than 3 days left to expire
     const cutoff = Timestamp.fromMillis(now.toMillis() + daysToMillis(3));
 
-    const inventoryEntriesDocSnaps = (await db.collection(collections.inventory)
-      .where('productId', '==', createdData.productId)
-      .where('expiresAt', '>', cutoff)
-      .orderBy('expiresAt', 'asc')
-      .get()
-    ).docs as QueryDocumentSnapshot<InventoryEntry>[];
+    for (const [index, item] of createdData.itemList.entries()) {
 
-    if (inventoryEntriesDocSnaps.length === 0) {
-      return;
-    }
+      // Find batches that have more than 3 days left to expire
+      const inventoryEntriesDocSnaps = (await db.collection(collections.inventory)
+        .where('productId', '==', item.productId)
+        .where('expiresAt', '>', cutoff)
+        .orderBy('expiresAt', 'asc')
+        .get()
+      ).docs as QueryDocumentSnapshot<InventoryEntry>[];
 
-    // Find first batch with available quantity
-    const inventoryEntryDocSnap = inventoryEntriesDocSnaps.find(docSnap => {
-      const data = docSnap.data() as InventoryEntry;
-
-      if (data.currentQuantity >= data.outgoingQuantity + data.reservedQuantity + createdData.quantity) {
-        return true;
+      if (inventoryEntriesDocSnaps.length === 0) {
+        return;
       }
 
-      return false;
-    });
-    if (!inventoryEntryDocSnap) {
-      // A client should not be able to place an order if no batch satisfies it in the first place
-      throw new Error('Available batch not found.');
-    }
-    const inventoryEntryData = inventoryEntryDocSnap.data() as InventoryEntry;
+      // Find first batch with available quantity
+      const inventoryEntryDocSnap = inventoryEntriesDocSnaps.find(docSnap => {
+        const data = docSnap.data() as InventoryEntry;
 
-    // Update quantities of batch in inventory
-    if (createdData.status === 'Reserved') {
-      await db.collection(collections.inventory)
-        .doc(inventoryEntryDocSnap.id)
-        .update({
-          reservedQuantity: inventoryEntryData.reservedQuantity + createdData.quantity,
-        } satisfies Partial<InventoryEntry>);
-    } else {
-      await db.collection(collections.inventory)
-        .doc(inventoryEntryDocSnap.id)
-        .update({
-          outgoingQuantity: inventoryEntryData.outgoingQuantity + createdData.quantity,
-        } satisfies Partial<InventoryEntry>);
-    }
+        if (data.currentQuantity >= data.outgoingQuantity + data.reservedQuantity + item.quantity) {
+          return true;
+        }
 
-    // Update batch number field of order
-    await db.collection(collections.orders)
-      .doc(createdDoc.id)
-      .update({
+        return false;
+      });
+      if (!inventoryEntryDocSnap) {
+        // A client should not be able to place an order if no batch satisfies it in the first place
+        throw new Error('Available batch not found.');
+      }
+      const inventoryEntryData = inventoryEntryDocSnap.data() as InventoryEntry;
+
+      // Update quantities of batch in inventory
+      if (createdData.status === 'Reserved') {
+        await db.collection(collections.inventory)
+          .doc(inventoryEntryDocSnap.id)
+          .update({
+            reservedQuantity: inventoryEntryData.reservedQuantity + item.quantity,
+          } satisfies Partial<InventoryEntry>);
+      } else {
+        await db.collection(collections.inventory)
+          .doc(inventoryEntryDocSnap.id)
+          .update({
+            outgoingQuantity: inventoryEntryData.outgoingQuantity + item.quantity,
+          } satisfies Partial<InventoryEntry>);
+      }
+
+      const itemList = createdData.itemList;
+      itemList[index] = {
+        ...itemList[index],
         batchNumber: inventoryEntryData.batchNumber,
         inventoryEntryId: inventoryEntryDocSnap.id,
-      } satisfies Partial<Order>);
+      };
+      // Update batch number field of order
+      await db.collection(collections.orders)
+        .doc(createdDoc.id)
+        .update({
+          itemList: itemList,
+        } satisfies Partial<Order>);
+    }
+
   }
 
   if (isUpdate) {
@@ -125,52 +146,54 @@ async function writeBatchInfoFromOrder(before: DocumentSnapshot, after: Document
 
     // Handle change in status
     if (afterData.status !== beforeData.status) {
-      const inventoryEntryDocSnap = await db.collection(collections.inventory)
-        .doc(afterData.inventoryEntryId)
-        .get();
+      for (const item of afterData.itemList) {
+        const inventoryEntryDocSnap = await db.collection(collections.inventory)
+          .doc(item.inventoryEntryId)
+          .get();
 
-      if (!inventoryEntryDocSnap.exists) {
-        throw Error('Inventory batch not found.');
-      }
-      const inventoryEntryData = inventoryEntryDocSnap.data()! as InventoryEntry;
-
-      if (afterData.status === 'Received') {
-        if (beforeData.status !== 'Out for delivery') {
-          throw new Error('Order status set to "Received" before being set to "Out for delivery".');
+        if (!inventoryEntryDocSnap.exists) {
+          throw Error('Inventory batch not found.');
         }
+        const inventoryEntryData = inventoryEntryDocSnap.data()! as InventoryEntry;
 
-        await db.collection(collections.inventory)
-          .doc(afterData.inventoryEntryId)
-          .update({
-            currentQuantity: inventoryEntryData.currentQuantity - afterData.quantity,
-            outgoingQuantity: inventoryEntryData.outgoingQuantity - afterData.quantity,
-          } satisfies Partial<InventoryEntry>);
-      }
+        if (afterData.status === 'Received') {
+          if (beforeData.status !== 'Out for delivery') {
+            throw new Error('Order status set to "Received" before being set to "Out for delivery".');
+          }
 
-      if (afterData.status === 'Confirmed' && beforeData.status === 'Reserved') {
-        await db.collection(collections.inventory)
-          .doc(afterData.inventoryEntryId)
-          .update({
-            outgoingQuantity: inventoryEntryData.outgoingQuantity + afterData.quantity,
-            reservedQuantity: inventoryEntryData.reservedQuantity - afterData.quantity,
-          } satisfies Partial<InventoryEntry>);
-      }
-
-      if (afterData.status === 'Cancelled') {
-        if (beforeData.status === 'Confirmed') {
           await db.collection(collections.inventory)
-            .doc(afterData.inventoryEntryId)
+            .doc(item.inventoryEntryId)
             .update({
-              outgoingQuantity: inventoryEntryData.outgoingQuantity - afterData.quantity,
+              currentQuantity: inventoryEntryData.currentQuantity - item.quantity,
+              outgoingQuantity: inventoryEntryData.outgoingQuantity - item.quantity,
             } satisfies Partial<InventoryEntry>);
         }
 
-        if (beforeData.status === 'Reserved') {
+        if (afterData.status === 'Confirmed' && beforeData.status === 'Reserved') {
           await db.collection(collections.inventory)
-            .doc(afterData.inventoryEntryId)
+            .doc(item.inventoryEntryId)
             .update({
-              reservedQuantity: inventoryEntryData.reservedQuantity - afterData.quantity,
+              outgoingQuantity: inventoryEntryData.outgoingQuantity + item.quantity,
+              reservedQuantity: inventoryEntryData.reservedQuantity - item.quantity,
             } satisfies Partial<InventoryEntry>);
+        }
+
+        if (afterData.status === 'Cancelled') {
+          if (beforeData.status === 'Confirmed') {
+            await db.collection(collections.inventory)
+              .doc(item.inventoryEntryId)
+              .update({
+                outgoingQuantity: inventoryEntryData.outgoingQuantity - item.quantity,
+              } satisfies Partial<InventoryEntry>);
+          }
+
+          if (beforeData.status === 'Reserved') {
+            await db.collection(collections.inventory)
+              .doc(item.inventoryEntryId)
+              .update({
+                reservedQuantity: inventoryEntryData.reservedQuantity - item.quantity,
+              } satisfies Partial<InventoryEntry>);
+          }
         }
       }
     }
@@ -179,25 +202,27 @@ async function writeBatchInfoFromOrder(before: DocumentSnapshot, after: Document
   if (isDelete) {
     const deletedData = before.data()! as Order;
 
-    const inventoryEntryDocSnap = await db.collection(collections.inventory)
-      .doc(deletedData.inventoryEntryId)
-      .get();
+    for (const item of deletedData.itemList) {
+      const inventoryEntryDocSnap = await db.collection(collections.inventory)
+        .doc(item.inventoryEntryId)
+        .get();
 
-    if (!inventoryEntryDocSnap.exists) {
-      throw Error('Inventory batch not found.');
-    }
-    const inventoryEntryData = inventoryEntryDocSnap.data()! as InventoryEntry;
+      if (!inventoryEntryDocSnap.exists) {
+        throw Error('Inventory batch not found.');
+      }
+      const inventoryEntryData = inventoryEntryDocSnap.data()! as InventoryEntry;
 
-    if (deletedData.status !== 'Received') {
-      const updatedData = deletedData.isReservation ? (
-        { reservedQuantity:  inventoryEntryData.reservedQuantity - deletedData.quantity }
-      ) : (
-        { outgoingQuantity: inventoryEntryData.outgoingQuantity - deletedData.quantity }
-      );
+      if (deletedData.status !== 'Received') {
+        const updatedData = deletedData.isReservation ? (
+          { reservedQuantity:  inventoryEntryData.reservedQuantity - item.quantity }
+        ) : (
+          { outgoingQuantity: inventoryEntryData.outgoingQuantity - item.quantity }
+        );
 
-      await db.collection(collections.inventory)
-        .doc(deletedData.inventoryEntryId)
-        .update(updatedData satisfies Partial<InventoryEntry>);
+        await db.collection(collections.inventory)
+          .doc(item.inventoryEntryId)
+          .update(updatedData satisfies Partial<InventoryEntry>);
+      }
     }
   }
 }
