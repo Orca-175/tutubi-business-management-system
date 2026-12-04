@@ -8,9 +8,9 @@ export const collections = {
   orders: 'orders',
   pages: 'pages',
   products: 'products',
-  purchases: 'ledgerPurchases',
+  ledgerPurchases: 'ledgerPurchases',
   roles: 'roles',
-  sales: 'ledgerSales',
+  ledgerSales: 'ledgerSales',
   settings: 'settings',
   suppliers: 'suppliers',
 };
