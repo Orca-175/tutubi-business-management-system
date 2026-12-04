@@ -14,15 +14,18 @@ export interface LedgerSale extends FirestoreDocument {
   // Customer's full name as a queryable string
   customerNameString: string;
 
-  grandTotal: number;
   itemList: {
-    grossProfit: number;
     priceCost: number;
     priceSold: number;
     productId: string;
     productName: string;
+    profit: number; // totalRevenue - totalCost
     quantity: number;
+    totalCost: number;
+    totalRevenue: number;
   }[];
+  totalProfit: number;
+  totalRevenue: number;
 
   // Set automatically
   transactionId: number;

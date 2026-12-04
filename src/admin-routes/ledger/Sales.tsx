@@ -5,6 +5,7 @@ import { and, collection, doc, getDoc, getDocs, limit, orderBy, query, startAt }
 import { Fragment, useContext, useEffect, useState } from 'react';
 import { BiChevronDown, BiChevronUp } from 'react-icons/bi';
 import { fullNameToString } from 'shared/helpers';
+import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 import { ApplyFiltersButton } from '../../components/FilterInputs/ApplyFiltersButton';
 import { FilterTextInput } from '../../components/FilterInputs/FilterInputs';
@@ -108,7 +109,7 @@ export function Sales() {
     }
 
     async function getFilterFieldOptions() {
-      const document = await getDoc(doc(db, 'filterFieldOptions', 'sales'));
+      const document = await getDoc(doc(db, 'filterFieldOptions', collections.sales));
       if (!document.exists()) {
         return;
       }
@@ -205,10 +206,17 @@ export function Sales() {
                 setFilterRangeFieldValues={setFilterRangeFieldValues}
               />
               <FilterNumberRangeInput
-                field="grandTotal"
+                field="totalRevenue"
                 filterRangeFieldValues={filterRangeFieldValues}
-                id="grandTotal"
-                label="Total"
+                id="totalRevenue"
+                label="Total revenue"
+                setFilterRangeFieldValues={setFilterRangeFieldValues}
+              />
+              <FilterNumberRangeInput
+                field="totalProfit"
+                filterRangeFieldValues={filterRangeFieldValues}
+                id="totalProfit"
+                label="Total profit"
                 setFilterRangeFieldValues={setFilterRangeFieldValues}
               />
             </div>
@@ -270,7 +278,8 @@ function SalesTable({ salesData, tabCursor }: {
           <th>Transaction</th>
           <th>Created at</th>
           <th>Customer</th>
-          <th>Total</th>
+          <th>Total revenue</th>
+          <th>Total profit</th>
           <th className={adminCommon.tableButtonHeading}>More</th>
         </tr>
       </thead>
@@ -289,7 +298,8 @@ function SalesTable({ salesData, tabCursor }: {
                 <td>{data.transactionId}</td>
                 <td>{createdAt}</td>
                 <td>{fullNameToString(data.customerName)}</td>
-                <td>PHP {data.grandTotal}</td>
+                <td>PHP {data.totalRevenue}</td>
+                <td>PHP {data.totalProfit}</td>
                 <td>
                   <button
                     className={adminCommon.tableButtonNormal}
@@ -327,7 +337,7 @@ function SalesTable({ salesData, tabCursor }: {
                               <td>{item.quantity}</td>
                               <td>{item.priceCost}</td>
                               <td>{item.priceSold}</td>
-                              <td>{item.grossProfit}</td>
+                              <td>{item.profit}</td>
                             </tr>
                           );
                         })}

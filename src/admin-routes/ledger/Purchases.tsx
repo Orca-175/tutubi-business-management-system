@@ -5,6 +5,7 @@ import classNames from 'classnames';
 import { and, collection, doc, getDoc, getDocs, limit, orderBy, query, startAt } from 'firebase/firestore';
 import { Fragment, useContext, useEffect, useState } from 'react';
 import { BiChevronDown, BiChevronUp } from 'react-icons/bi';
+import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 import { ApplyFiltersButton } from '../../components/FilterInputs/ApplyFiltersButton';
 import { FilterSelectInput } from '../../components/FilterInputs/FilterInputs';
@@ -108,7 +109,7 @@ export function Purchases() {
     }
 
     async function getFilterFieldOptions() {
-      const document = await getDoc(doc(db, 'filterFieldOptions', 'purchases'));
+      const document = await getDoc(doc(db, 'filterFieldOptions', collections.purchases));
       if (!document.exists()) {
         return;
       }
@@ -207,10 +208,10 @@ export function Purchases() {
                   setFilterRangeFieldValues={setFilterRangeFieldValues}
                 />
                 <FilterNumberRangeInput
-                  field="grandTotal"
+                  field="totalCost"
                   filterRangeFieldValues={filterRangeFieldValues}
-                  id="grandTotal"
-                  label="Total"
+                  id="totalCost"
+                  label="Total cost"
                   setFilterRangeFieldValues={setFilterRangeFieldValues}
                 />
               </div>
@@ -273,7 +274,7 @@ function PurchasesTable({ purchasesData, tabCursor }: {
           <th>Transaction</th>
           <th>Created at</th>
           <th>Supplier</th>
-          <th>Total</th>
+          <th>Total cost</th>
           <th className={adminCommon.tableButtonHeading}>More</th>
         </tr>
       </thead>
@@ -290,7 +291,7 @@ function PurchasesTable({ purchasesData, tabCursor }: {
                 <td>{data.transactionId}</td>
                 <td>{createdAt}</td>
                 <td>{data.supplierName}</td>
-                <td>{data.grandTotal}</td>
+                <td>{data.totalCost}</td>
                 <td>
                   <button
                     className={adminCommon.tableButtonNormal}
@@ -325,7 +326,7 @@ function PurchasesTable({ purchasesData, tabCursor }: {
                             <td>{item.productName}</td>
                             <td>{item.priceCost}</td>
                             <td>{item.quantity}</td>
-                            <td>{item.total}</td>
+                            <td>{item.totalCost}</td>
                           </tr>
                         );
                       })}

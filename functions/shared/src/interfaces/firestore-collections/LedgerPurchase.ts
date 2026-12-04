@@ -1,23 +1,24 @@
 import type { FirestoreDocument } from './FirestoreDocument.js';
 
 export interface LedgerPurchase extends FirestoreDocument {
-  grandTotal: number;
   itemList: {
     priceCost: number;
     productId: string;
     productName: string;
     quantity: number;
-    total: number;
+    totalCost: number;
   }[];
-  price: number;
+  priceCost: number;
   quantity: number;
+
+  // Blank if purchase is not from a supplier (equipment, etc.)
+  supplierId: string;
 
   // Business name of a supplier
   // If the purchase is not from a supplier, anything goes
   supplierName: string;
 
-  // Blank if purchase is not from a supplier (equipment, etc.)
-  supplierId: string;
+  totalCost: number;
 
   // Set automatically
   transactionId: number;
