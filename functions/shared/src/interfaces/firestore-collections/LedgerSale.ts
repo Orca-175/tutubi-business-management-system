@@ -6,7 +6,7 @@ export interface LedgerSale extends FirestoreDocument {
   // Otherwise, the Auth UUID of the customer in the system
   customerId: string;
 
-  // 'Walk-in' when the sale is made with a customer in the storefront
+  // 'Walk-in' as firstName when the sale is made with a customer in the storefront
   // Otherwise, the full name of the client that made an order in the
   // client portal
   customerName: FullName;

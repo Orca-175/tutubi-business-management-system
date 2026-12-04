@@ -1,4 +1,3 @@
-
 import type { LedgerPurchaseData } from 'shared/interfaces/firestore-collections';
 
 import classNames from 'classnames';
@@ -11,7 +10,6 @@ import { ApplyFiltersButton } from '../../components/FilterInputs/ApplyFiltersBu
 import { FilterSelectInput } from '../../components/FilterInputs/FilterInputs';
 import { FilterDateRangeInput, FilterNumberRangeInput } from '../../components/FilterInputs/FilterRangeInputs';
 import { PaginationButtons } from '../../components/PaginationButtons/PaginationButtons';
-import { purchases } from '../../constants/firebaseCollectionStrings';
 import { purchaseConverter } from '../../firebase/converters/collectionConverters';
 import { db } from '../../firebase/firebase';
 import { useFilters } from '../../hooks/useFilters';
@@ -24,7 +22,7 @@ import { LedgerTabContext } from './LedgerTabContext';
 export function Purchases() {
   const [purchasesData, setPurchaseData] = useState<LedgerPurchaseData[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [orderByString, setOrderByString] = useState('createdAt');
+  const [orderByString, setOrderByString] = useState('transactionId');
   const [orderByDirection, setOrderByDirection] = useState<'asc' | 'desc'>('desc');
   const [areFiltersExpanded, setAreFiltersExpanded] = useState(false);
 
@@ -40,7 +38,7 @@ export function Purchases() {
     nextPageExists,
     pageStack,
     prevPageExists,
-  } = usePagination(setPurchaseData, purchases, purchaseConverter, itemsPerPage);
+  } = usePagination(setPurchaseData, collections.ledgerPurchases, purchaseConverter, itemsPerPage);
 
   const {
     applyFilters,
@@ -63,7 +61,7 @@ export function Purchases() {
   useEffect(() => {
     async function getInitialPurchaseData() {
       const docs = (await getDocs(query(
-        collection(db, purchases)
+        collection(db, collections.ledgerPurchases)
           .withConverter(purchaseConverter),
         limit(itemsPerPage + 1),
         orderBy(orderByString, orderByDirection),
@@ -84,10 +82,10 @@ export function Purchases() {
     }
 
     async function getPurchaseDataAtTabCursor() {
-      const startAtCursor = await getDoc(doc(db, purchases, tabCursor));
+      const startAtCursor = await getDoc(doc(db, collections.ledgerPurchases, tabCursor));
 
       const docs = (await getDocs(query(
-        collection(db, purchases)
+        collection(db, collections.ledgerPurchases)
           .withConverter(purchaseConverter),
         limit(itemsPerPage + 1),
         orderBy(orderByString, orderByDirection),
@@ -109,7 +107,7 @@ export function Purchases() {
     }
 
     async function getFilterFieldOptions() {
-      const document = await getDoc(doc(db, 'filterFieldOptions', collections.purchases));
+      const document = await getDoc(doc(db, 'filterFieldOptions', collections.ledgerPurchases));
       if (!document.exists()) {
         return;
       }
@@ -121,7 +119,7 @@ export function Purchases() {
 
     async function refreshPurchaseData() {
       const docs = (await getDocs(query(
-        collection(db, purchases)
+        collection(db, collections.ledgerPurchases)
           .withConverter(purchaseConverter),
         and(
           ...queryConstraints,
@@ -194,7 +192,7 @@ export function Purchases() {
                   filterFieldValues={filterFieldValues}
                   id="supplierName"
                   label="Supplier"
-                  options={filterFieldOptions.source}
+                  options={filterFieldOptions.supplierName}
                   setFilterFieldValues={setFilterFieldValues}
                 />
               </div>
@@ -292,7 +290,7 @@ function PurchasesTable({ purchasesData, tabCursor }: {
                 <td>{createdAt}</td>
                 <td>{data.supplierName}</td>
                 <td>{data.totalCost}</td>
-                <td>
+                <td className={adminCommon.tableButtonCell}>
                   <button
                     className={adminCommon.tableButtonNormal}
                     onClick={() => {
@@ -308,32 +306,36 @@ function PurchasesTable({ purchasesData, tabCursor }: {
                 </td>
               </tr>
 
-              <tr>
-                <td colSpan={4}>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Product</th>
-                        <th>Bought at</th>
-                        <th>Quantity</th>
-                        <th>Total</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.itemList.map(item => {
-                        return (
+              {expanded.includes(data.docId) &&
+                <tr>
+                  <td colSpan={5}>
+                    <div className={adminCommon.subtableContainer}>
+                      <table>
+                        <thead>
                           <tr>
-                            <td>{item.productName}</td>
-                            <td>{item.priceCost}</td>
-                            <td>{item.quantity}</td>
-                            <td>{item.totalCost}</td>
+                            <th>Product</th>
+                            <th>Bought at</th>
+                            <th>Quantity</th>
+                            <th>Total</th>
                           </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </td>
-              </tr>
+                        </thead>
+                        <tbody>
+                          {data.itemList.map(item => {
+                            return (
+                              <tr>
+                                <td>{item.productName}</td>
+                                <td>{item.priceCost}</td>
+                                <td>{item.quantity}</td>
+                                <td>{item.totalCost}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </td>
+                </tr>
+              }
             </Fragment>
           );
         })}

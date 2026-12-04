@@ -26,6 +26,14 @@ service cloud.firestore {
       allow read, write: if request.auth.token.admin == true;
     }
 
+    match /ledgerPurchases/{purchaseId} {
+      allow read, write: if request.auth.token.admin == true;
+    }
+
+    match /ledgerSales/{saleId} {
+      allow read, write: if request.auth.token.admin == true;
+    }
+
     match /orders/{orderId} {
       allow read, write: if request.auth.token.admin == true;
     }
@@ -38,10 +46,6 @@ service cloud.firestore {
       allow read, write: if request.auth.token.admin == true;
     }
 
-    match /purchases/{purchaseId} {
-      allow read, write: if request.auth.token.admin == true;
-    }
-
     match /roles/{roleId} {
       allow read, write: if request.auth.token.admin == true;
     }
@@ -51,10 +55,6 @@ service cloud.firestore {
     }
 
     match /suppliers/{supplierId} {
-      allow read, write: if request.auth.token.admin == true;
-    }
-
-    match /sales/{saleId} {
       allow read, write: if request.auth.token.admin == true;
     }
   }

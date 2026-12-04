@@ -11,7 +11,6 @@ import { ApplyFiltersButton } from '../../components/FilterInputs/ApplyFiltersBu
 import { FilterTextInput } from '../../components/FilterInputs/FilterInputs';
 import { FilterDateRangeInput, FilterNumberRangeInput } from '../../components/FilterInputs/FilterRangeInputs';
 import { PaginationButtons } from '../../components/PaginationButtons/PaginationButtons';
-import { sales } from '../../constants/firebaseCollectionStrings';
 import { saleConverter } from '../../firebase/converters/collectionConverters';
 import { db } from '../../firebase/firebase';
 import { useFilters } from '../../hooks/useFilters';
@@ -40,7 +39,7 @@ export function Sales() {
     nextPageExists,
     pageStack,
     prevPageExists,
-  } = usePagination(setSalesData, sales, saleConverter, itemsPerPage);
+  } = usePagination(setSalesData, collections.ledgerSales, saleConverter, itemsPerPage);
 
   const {
     applyFilters,
@@ -63,7 +62,7 @@ export function Sales() {
   useEffect(() => {
     async function getInitialSalesData() {
       const docs = (await getDocs(query(
-        collection(db, sales)
+        collection(db, collections.ledgerSales)
           .withConverter(saleConverter),
         limit(itemsPerPage + 1),
         orderBy(orderByString, orderByDirection),
@@ -84,10 +83,10 @@ export function Sales() {
     }
 
     async function getSalesDataAtTabCursor() {
-      const startAtCursor = await getDoc(doc(db, sales, tabCursor));
+      const startAtCursor = await getDoc(doc(db, collections.ledgerSales, tabCursor));
 
       const docs = (await getDocs(query(
-        collection(db, sales)
+        collection(db, collections.ledgerSales)
           .withConverter(saleConverter),
         limit(itemsPerPage + 1),
         orderBy(orderByString, orderByDirection),
@@ -109,7 +108,7 @@ export function Sales() {
     }
 
     async function getFilterFieldOptions() {
-      const document = await getDoc(doc(db, 'filterFieldOptions', collections.sales));
+      const document = await getDoc(doc(db, 'filterFieldOptions', collections.ledgerSales));
       if (!document.exists()) {
         return;
       }
@@ -121,7 +120,7 @@ export function Sales() {
 
     async function refreshSalesData() {
       const docs = (await getDocs(query(
-        collection(db, sales)
+        collection(db, collections.ledgerSales)
           .withConverter(saleConverter),
         and(
           ...queryConstraints,
@@ -286,21 +285,26 @@ function SalesTable({ salesData, tabCursor }: {
       <tbody>
         {salesData.map(data => {
           const createdAt = data.createdAt.toDate().toLocaleDateString();
+          const customer = data.customerId === '' ? (
+            data.customerName.firstName
+          ) : (
+            fullNameToString(data.customerName)
+          );
 
           return (
             <Fragment key={data.docId}>
               <tr
                 className={
-                  classNames(data.docId === tabCursor  && adminCommon.highlightRow)
+                  classNames(data.docId === tabCursor && adminCommon.highlightRow)
                 }
                 key={data.docId}
               >
                 <td>{data.transactionId}</td>
                 <td>{createdAt}</td>
-                <td>{fullNameToString(data.customerName)}</td>
+                <td>{customer}</td>
                 <td>PHP {data.totalRevenue}</td>
                 <td>PHP {data.totalProfit}</td>
-                <td>
+                <td className={adminCommon.tableButtonCell}>
                   <button
                     className={adminCommon.tableButtonNormal}
                     onClick={() => {
@@ -316,36 +320,38 @@ function SalesTable({ salesData, tabCursor }: {
                 </td>
               </tr>
 
-              <tr>
-                <td colSpan={5}>
-                  <div className={adminCommon.subtableContainer}>
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Product</th>
-                          <th>Quantity</th>
-                          <th>Bought at</th>
-                          <th>Sold at</th>
-                          <th>Profit</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.itemList.map(item => {
-                          return (
-                            <tr key={item.productId}>
-                              <td>{item.productName}</td>
-                              <td>{item.quantity}</td>
-                              <td>{item.priceCost}</td>
-                              <td>{item.priceSold}</td>
-                              <td>{item.profit}</td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </td>
-              </tr>
+              {expanded.includes(data.docId) &&
+                <tr>
+                  <td colSpan={6}>
+                    <div className={adminCommon.subtableContainer}>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Product</th>
+                            <th>Quantity</th>
+                            <th>Bought at</th>
+                            <th>Sold at</th>
+                            <th>Profit</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {data.itemList.map(item => {
+                            return (
+                              <tr key={item.productId}>
+                                <td>{item.productName}</td>
+                                <td>{item.quantity}</td>
+                                <td>{item.priceCost}</td>
+                                <td>{item.priceSold}</td>
+                                <td>{item.profit}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </td>
+                </tr>
+              }
             </Fragment>
           );
         })}

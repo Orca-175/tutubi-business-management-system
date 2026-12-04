@@ -23,7 +23,7 @@ import { ModalLedgerForm } from './ModalLedgerForm';
 export function GeneralLedger() {
   const [ledgerData, setLedgerData] = useState<LedgerEntryData[]>([]);
   const [isLoading, setIsLoading] = useState(true); // Loading on initial render
-  const [orderByString, setOrderByString] = useState('createdAt');
+  const [orderByString, setOrderByString] = useState('transactionId');
   const [orderByDirection, setOrderByDirection] = useState<'asc' | 'desc'>('desc');
   const [areFiltersExpanded, setAreFiltersExpanded] = useState(false);
 
@@ -60,7 +60,7 @@ export function GeneralLedger() {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    const orderByEntryType = orderByString === 'createdAt' ? (
+    const orderByEntryType = orderByString === 'transactionId' ? (
       orderBy('entryType', orderByDirection)
     ) : (
       null
