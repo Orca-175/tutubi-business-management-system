@@ -1,16 +1,16 @@
+import type { Address } from '../Address.js';
+import type { FullName } from '../FullName.js';
 import type { FirestoreDocument } from './FirestoreDocument.js';
 
 export interface Supplier extends FirestoreDocument {
-  address: {
-    barangay: string;
-    city: string;
-    houseNumber: string;
-    region: string;
-    street: string;
-  };
+  address: Address;
   businessName: string;
   email: string;
-  ownerName: string;
+  ownerName: FullName;
+
+  // Queryable full name
+  ownerNameString: string;
+
   phone: string;
 };
 

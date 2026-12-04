@@ -1,8 +1,8 @@
-
 import type { Supplier, SupplierData } from 'shared/interfaces/firestore-collections';
 
 import {  useState } from 'react';
 import { BiSolidEdit, BiSolidTagX } from 'react-icons/bi';
+import { addressToString, fullNameToString } from 'shared/helpers';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 import type { InputsGroupsConfig } from '../../components/InputForms/DataFormProps';
@@ -19,6 +19,7 @@ import { useMutableTableData } from '../../hooks/useMutableTableData';
 import { useTableCardButtons } from '../../hooks/useTableCardButtons';
 import { useTabledPage } from '../../hooks/useTabledPage';
 import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
+import { Timestamp } from 'firebase/firestore';
 
 export function Suppliers() {
   const [suppliersData, setSuppliersData] = useState<SupplierData[]>([]);
@@ -41,8 +42,18 @@ export function Suppliers() {
         type: 'text',
       },
       {
-        field: 'ownerName',
-        label: 'Owner name',
+        field: 'ownerName.firstName',
+        label: 'Owner first name',
+        type: 'text',
+      },
+      {
+        field: 'ownerName.middleName',
+        label: 'Owner first name',
+        type: 'text',
+      },
+      {
+        field: 'ownerName.lastName',
+        label: 'Owner first name',
         type: 'text',
       },
     ],
@@ -95,7 +106,7 @@ export function Suppliers() {
         type: 'select',
       },
       {
-        field: 'ownerName',
+        field: 'ownerNameString',
         label: 'Owner name',
         type: 'select',
       },
@@ -164,9 +175,14 @@ export function Suppliers() {
             street: '',
           },
           businessName: '',
-          createdAt: '',
+          createdAt: Timestamp.now(),
           email: '',
-          ownerName: '',
+          ownerName: {
+            firstName: '',
+            lastName: '',
+            middleName: '',
+          },
+          ownerNameString: '',
           phone: '',
         }}
         inputsGroups={inputsGroups}
@@ -213,9 +229,6 @@ function SuppliersTable({
         </thead>
         <tbody>
           {supplierData.map(supplier => {
-            const address = supplier.address;
-            const fullAddress = `${address.houseNumber} ${address.street}, ` +
-              `${address.barangay}, ${address.city}, ${address.region}`;
 
             return (
               <tr
@@ -225,10 +238,10 @@ function SuppliersTable({
                   {supplier.businessName}
                 </td>
                 <td>
-                  {supplier.ownerName}
+                  {fullNameToString(supplier.ownerName)}
                 </td>
                 <td>
-                  {fullAddress}
+                  {addressToString(supplier.address)}
                 </td>
                 <td>
                   {supplier.email}
