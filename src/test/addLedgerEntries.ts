@@ -24,11 +24,11 @@ const daysAgo = (days: number) => {
 
 // Fixed prices based on our seed-products.ts to keep profit margins consistent
 const PRICES = {
-  'Bistek Cut': { priceCost: 350, priceSold: 450 },
-  'Buto\'t Balat': { priceCost: 130, priceSold: 160 },
-  'Chicken Breast': { priceCost: 160, priceSold: 200 },
-  Giniling: { priceCost: 220, priceSold: 280 },
-  Liempo: { priceCost: 260, priceSold: 320 },
+  'Bistek Cut': { cost: 350, sold: 450 },
+  'Buto\'t Balat': { cost: 130, sold: 160 },
+  'Chicken Breast': { cost: 160, sold: 200 },
+  Giniling: { cost: 220, sold: 280 },
+  Liempo: { cost: 260, sold: 320 },
 };
 
 async function seedHistoricalLedger() {
