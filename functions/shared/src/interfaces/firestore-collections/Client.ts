@@ -11,7 +11,7 @@ export interface Client extends FirestoreDocument {
   phone: string;
 }
 
-export interface ClientData {
+export interface ClientData extends Client {
   // User UID from Auth
   docId: string;
 }
