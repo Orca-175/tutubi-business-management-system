@@ -137,11 +137,8 @@ function OrdersTable({
           <tr>
             <th>Created at</th>
             <th>Customer</th>
-            <th>Product</th>
-            <th>Price</th>
-            <th>Quantity</th>
-            <th>Total</th>
-            <th>Batch number</th>
+            <th>Total revenue</th>
+            <th>Total profit</th>
             <th>Address</th>
             <th>Status</th>
             <th className={adminCommon.tableButtonHeading}>More</th>
@@ -155,8 +152,7 @@ function OrdersTable({
         <tbody>
           {ordersData.map(data => {
             const createdAt = data.createdAt.toDate().toLocaleDateString();
-            const isToBeDelivered = capitalize(String(data.reservationInfo?.isToBeDelivered));
-            const reserveUntil = data.reservationInfo?.unreserveAt.toDate().toLocaleDateString();
+            const reserveUntil = data.unreserveAt.toDate().toLocaleDateString();
 
             return (
               <>
@@ -164,34 +160,29 @@ function OrdersTable({
                 <tr key={data.docId}>
                   <td>{createdAt}</td>
                   <td>{fullNameToString(data.customerName)}</td>
-                  <td>{data.productName}</td>
-                  <td>PHP {data.price}</td>
-                  <td>{data.quantity} kg</td>
-                  <td>PHP {data.total}</td>
-                  <td>{data.batchNumber}</td>
+                  <td>PHP {data.totalRevenue}</td>
+                  <td>PHP {data.totalProfit}</td>
                   <td>{addressToString(data.customerAddress)}</td>
                   <td>{data.status}</td>
                   <td className={adminCommon.tableButtonCell}>
-                    {data.isReservation &&
-                      <button
-                        className={adminCommon.tableButtonNormal}
-                        onClick={() => {
-                          if (expanded.includes(data.docId)) {
-                            setExpanded(expanded.toSpliced(expanded.findIndex(id => id === data.docId), 1));
-                          } else {
-                            const tempExpanded = [...expanded];
-                            tempExpanded.push(data.docId);
-                            setExpanded(tempExpanded);
-                          }
-                        }}
-                      >
-                        {expanded.includes(data.docId) ? (
-                          <BiChevronUp />
-                        ) : (
-                          <BiChevronDown />
-                        )}
-                      </button>
-                    }
+                    <button
+                      className={adminCommon.tableButtonNormal}
+                      onClick={() => {
+                        if (expanded.includes(data.docId)) {
+                          setExpanded(expanded.toSpliced(expanded.findIndex(id => id === data.docId), 1));
+                        } else {
+                          const tempExpanded = [...expanded];
+                          tempExpanded.push(data.docId);
+                          setExpanded(tempExpanded);
+                        }
+                      }}
+                    >
+                      {expanded.includes(data.docId) ? (
+                        <BiChevronUp />
+                      ) : (
+                        <BiChevronDown />
+                      )}
+                    </button>
                   </td>
                   {isDeleteMode ? (
                     <td className={adminCommon.tableButtonCell}>
@@ -230,22 +221,46 @@ function OrdersTable({
                 </tr>
 
                 {/* Subtable (reservation info) */}
-                {data.isReservation && expanded.includes(data.docId) &&
+                {expanded.includes(data.docId) &&
                   <tr>
                     <td colSpan={11}>
                       <div className={adminCommon.subtableContainer}>
                         <table>
                           <thead>
                             <tr>
-                              <th>To be delivered</th>
-                              <th>Reserve until</th>
+                              <th>Product</th>
+                              <th>Batch number</th>
+                              <th>Quantity</th>
+                              <th>Total cost</th>
+                              <th>Total revenue</th>
+                              <th>Profit</th>
                             </tr>
                           </thead>
                           <tbody>
-                            <tr>
-                              <td>{isToBeDelivered}</td>
-                              <td>{reserveUntil}</td>
-                            </tr>
+                            {data.itemList.map(item => {
+                              return (
+                                <tr>
+                                  <td>
+                                    {item.productName}
+                                  </td>
+                                  <td>
+                                    {item.batchNumber}
+                                  </td>
+                                  <td>
+                                    {item.quantity}
+                                  </td>
+                                  <td>
+                                    {item.totalCost}
+                                  </td>
+                                  <td>
+                                    {item.totalRevenue}
+                                  </td>
+                                  <td>
+                                    {item.profit}
+                                  </td>
+                                </tr>
+                              );
+                            })}
                           </tbody>
                         </table>
                       </div>
@@ -277,7 +292,7 @@ function OrdersTable({
           initialData={originalData}
           inputsGroups={[
             [{
-              disabled: originalData.isReservation && !originalData.reservationInfo.isToBeDelivered,
+              disabled: originalData.isReservation && originalData.status !== 'Paid',
               field: 'status',
               label: 'Status',
               optionDefault: {
