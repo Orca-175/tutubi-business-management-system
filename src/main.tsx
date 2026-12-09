@@ -13,6 +13,7 @@ import { Inventory } from './admin-routes/inventory/Inventory';
 import { AdminLayout } from './admin-routes/layout/AdminLayout';
 import { Ledger } from './admin-routes/ledger/Ledger';
 import { Orders } from './admin-routes/orders/Orders';
+import { Purchases } from './admin-routes/purchases/Purchases';
 import { AdminSettings } from './admin-routes/settings/AdminSettings';
 import { Staff } from './admin-routes/staff/Staff';
 import { Home } from './client-routes/home/Home';
@@ -44,6 +45,10 @@ import { AuthProvider } from './components/AuthProvider';
               {
                 path: '/admin/orders',
                 Component: Orders,
+              },
+              {
+                path: '/admin/purchases',
+                Component: Purchases,
               },
               {
                 path: '/admin/staff',

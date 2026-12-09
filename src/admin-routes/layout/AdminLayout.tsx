@@ -109,7 +109,7 @@ export function AdminLayout() {
             pageName={adminPageNames.purchases}
           >
             <li>
-              <Link to="/">
+              <Link to={adminPaths.Purchases}>
                 <BiSolidPurchaseTag />
                 <div>Purchases</div>
               </Link>
