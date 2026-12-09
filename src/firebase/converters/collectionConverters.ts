@@ -1,5 +1,5 @@
 import type { FirestoreDataConverter } from 'firebase/firestore';
-import type { InventoryEntry, InventorySummary, LedgerEntry, Product, Purchase, Sale, Supplier } from 'shared/interfaces/firestore-collections';
+import type { InventoryEntry, InventorySummary, LedgerEntry, LedgerPurchase, LedgerSale, Product, Supplier } from 'shared/interfaces/firestore-collections';
 
 export const inventoryConverter: FirestoreDataConverter<InventoryEntry> = {
   fromFirestore(snapshot) {
@@ -37,20 +37,20 @@ export const productConverter: FirestoreDataConverter<Product> = {
   },
 };
 
-export const purchaseConverter: FirestoreDataConverter<Purchase> = {
+export const purchaseConverter: FirestoreDataConverter<LedgerPurchase> = {
   fromFirestore(snapshot) {
-    return snapshot.data() as Purchase;
+    return snapshot.data() as LedgerPurchase;
   },
-  toFirestore(purchase: Purchase) {
+  toFirestore(purchase: LedgerPurchase) {
     return purchase;
   },
 };
 
-export const saleConverter: FirestoreDataConverter<Sale> = {
+export const saleConverter: FirestoreDataConverter<LedgerSale> = {
   fromFirestore(snapshot) {
-    return snapshot.data() as Sale;
+    return snapshot.data() as LedgerSale;
   },
-  toFirestore(sale: Sale) {
+  toFirestore(sale: LedgerSale) {
     return sale;
   },
 };
