@@ -4,12 +4,11 @@ import { useState } from 'react';
 import common from '../../styles/common-styles/AdminCommon.module.scss';
 import { Products } from './Products';
 import { Stock } from './Stock';
-import { Suppliers } from './Suppliers';
 
 export function Inventory() {
   const [tab, setTab] = useState('Stock');
 
-  const tabs = ['Stock', 'Products', 'Suppliers'];
+  const tabs = ['Stock', 'Products'];
 
   return (
     <div className={common.root}>
@@ -31,10 +30,8 @@ export function Inventory() {
 
       {tab === 'Stock' ? (
         <Stock />
-      ) : tab === 'Products' ? (
-        <Products />
       ) : (
-        <Suppliers />
+        <Products />
       )}
     </div>
   );
