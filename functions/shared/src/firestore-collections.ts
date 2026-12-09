@@ -20,6 +20,8 @@ export type { Page, PageData } from './interfaces/firestore-collections/Page.js'
 
 export type { Product, ProductData } from './interfaces/firestore-collections/Product.js';
 
+export type { Purchase, PurchaseData } from './interfaces/firestore-collections/Purchase.js';
+
 export type { Role, RoleData } from './interfaces/firestore-collections/Role.js';
 
 export type { Settings } from './interfaces/firestore-collections/Settings.js';

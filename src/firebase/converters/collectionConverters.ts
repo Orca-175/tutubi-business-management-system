@@ -1,3 +1,5 @@
+// These will be phased out in favor of using getCollectionConverter().
+
 import type { FirestoreDataConverter } from 'firebase/firestore';
 import type { InventoryEntry, InventorySummary, LedgerEntry, LedgerPurchase, LedgerSale, Product, Supplier } from 'shared/interfaces/firestore-collections';
 

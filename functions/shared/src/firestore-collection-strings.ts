@@ -9,6 +9,7 @@ export const collections = {
   pages: 'pages',
   products: 'products',
   ledgerPurchases: 'ledgerPurchases',
+  purchases: 'purchases',
   roles: 'roles',
   ledgerSales: 'ledgerSales',
   settings: 'settings',
