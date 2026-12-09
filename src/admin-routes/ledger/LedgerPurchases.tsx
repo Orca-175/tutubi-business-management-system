@@ -19,7 +19,7 @@ import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
 import { handleExpandTable } from '../../utils/helpers/handleExpandTable';
 import { LedgerTabContext } from './LedgerTabContext';
 
-export function Purchases() {
+export function LedgerPurchases() {
   const [purchasesData, setPurchaseData] = useState<LedgerPurchaseData[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [orderByString, setOrderByString] = useState('transactionId');

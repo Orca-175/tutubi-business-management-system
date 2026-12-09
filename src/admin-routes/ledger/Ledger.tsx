@@ -3,8 +3,8 @@ import { useState } from 'react';
 
 import common from '../../styles/common-styles/AdminCommon.module.scss';
 import { GeneralLedger } from './GeneralLedger';
+import { LedgerPurchases } from './LedgerPurchases';
 import { LedgerTabContext } from './LedgerTabContext';
-import { Purchases } from './Purchases';
 import { Sales } from './Sales';
 
 export function Ledger() {
@@ -52,9 +52,10 @@ export function Ledger() {
         ) : tab === 'Sales' ? (
           <Sales />
         ) : (
-          <Purchases />
+          <LedgerPurchases />
         )}
       </div>
     </LedgerTabContext>
   );
 }
+
