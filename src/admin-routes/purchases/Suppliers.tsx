@@ -1,5 +1,6 @@
 import type { Supplier, SupplierData } from 'shared/interfaces/firestore-collections';
 
+import { Timestamp } from 'firebase/firestore';
 import {  useState } from 'react';
 import { BiSolidEdit, BiSolidTagX } from 'react-icons/bi';
 import { addressToString, fullNameToString } from 'shared/helpers';
@@ -19,7 +20,6 @@ import { useMutableTableData } from '../../hooks/useMutableTableData';
 import { useTableCardButtons } from '../../hooks/useTableCardButtons';
 import { useTabledPage } from '../../hooks/useTabledPage';
 import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
-import { Timestamp } from 'firebase/firestore';
 
 export function Suppliers() {
   const [suppliersData, setSuppliersData] = useState<SupplierData[]>([]);

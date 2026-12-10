@@ -129,6 +129,19 @@
         }
     }
 
+    .tableButtonOutlined {
+        @include mixins.button-outlined($color: colors.$primary);
+    }
+
+    .tableButtonOutlinedDisabled {
+        @include mixins.button-outlined($color: colors.$button-disabled);
+
+        &:hover {
+            background-color: unset;
+            cursor: default;
+        }
+    }
+
     .tableButtonHidden {
         visibility: hidden;
     }

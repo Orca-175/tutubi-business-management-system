@@ -1,373 +1,258 @@
-import type { ProductData, Purchase, Supplier, SupplierData } from 'shared/interfaces/firestore-collections';
+import type { Purchase, PurchaseData } from 'shared/interfaces/firestore-collections';
 
 import classNames from 'classnames';
-import { addDoc, collection, getDocs, orderBy, query, Timestamp } from 'firebase/firestore';
-import {
-  type Dispatch,
-  Fragment,
-  type SetStateAction,
-  useEffect,
-  useState,
-} from 'react';
+import { doc, updateDoc } from 'firebase/firestore';
+import { Fragment, useContext, useState } from 'react';
+import { BiCheck, BiChevronDown, BiChevronUp, BiSolidEdit, BiSolidTagX } from 'react-icons/bi';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
+import { DeleteDataDialog } from '../../components/DeleteDialog/DeleteDataDialog';
+import { TableCardButtons } from '../../components/TableCardButtons';
+import { TabledPage } from '../../components/TabledPage/TabledPage';
+import { TabledPageContext } from '../../context/TabledPageContext';
 import { getCollectionConverter } from '../../firebase/converters/collectionConverter';
-import { productConverter } from '../../firebase/converters/collectionConverters';
 import { db } from '../../firebase/firebase';
+import { useMutableTableData } from '../../hooks/useMutableTableData';
+import { useTableCardButtons } from '../../hooks/useTableCardButtons';
+import { useTabledPage } from '../../hooks/useTabledPage';
 import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
-import adminModals from '../../styles/common-styles/AdminModals.module.scss';
-import styles from './MakePurchase.module.scss';
+import { EditPurchaseForm } from './EditPurchaseForm';
+import { PurchasesForm } from './PurchasesForm';
 
-interface ProductInputRow {
-  // React key when a new product text input row is added
-  key: string;
-
-  productId: string;
-  productName: string;
-  quantity: number;
-}
-
-interface ProductsInputsRowsProps {
-  productsInputs: ProductInputRow[];
-  setProductsInputs: Dispatch<SetStateAction<ProductInputRow[]>>;
+interface PurchasesTableProps {
+  isDeleteMode: boolean;
+  purchasesData: PurchaseData[];
 }
 
 export function MakePurchase() {
-  // Only the values the user edits are kept as state.
-  // Computed values (total, createdAt, supplier name fields)
-  // are derived when the purchase is submitted.
-  const [supplierId, setSupplierId] = useState('');
-  const [contactMethod, setContactMethod] = useState('');
-  const [isPreCut, setIsPreCut] = useState(false);
+  const [purchasesData, setPurchasesData] = useState<PurchaseData[]>([]);
 
-  const [suppliers, setSuppliers] = useState<SupplierData[]>([]);
+  const tabledPageValue = useTabledPage(
+    collections.purchases,
+    getCollectionConverter<Purchase>(),
+    'purchaseNumber',
+    setPurchasesData,
+  );
 
-  useEffect(() => {
-    async function getSuppliers() {
-      const docs = (await getDocs(query(
-        collection(db, collections.suppliers)
-          .withConverter(getCollectionConverter<Supplier>()),
-        orderBy('businessName'),
-      ))).docs;
-
-      setSuppliers(docs.map(doc => ({ ...doc.data(), docId: doc.id })));
-    }
-
-    getSuppliers();
-  }, []);
-
-  const createEmptyRow = (): ProductInputRow => ({
-    key: crypto.randomUUID(),
-    productId: '',
-    productName: '',
-    quantity: 0,
-  });
-
-  const [productsInputs, setProductsInputs] = useState<ProductInputRow[]>([
-    createEmptyRow(),
-  ]);
-
-  const [formMessage, setFormMessage] = useState({ message: '', type: ''});
+  const {isDeleteMode, isMoreExpanded, setIsDeleteMode, setIsMoreExpanded} = useTableCardButtons();
 
   return (
     <>
-      <form
-        className={adminCommon.card}
-        onSubmit={async event => {
-          event.preventDefault();
+      <PurchasesForm />
 
-          try {
-            const supplier = suppliers.find(supplier => supplier.docId === supplierId);
-
-            if (!supplier || contactMethod === '') {
-              throw new Error('Please select a supplier and contact method.');
-            }
-
-            const hasInvalidRow = productsInputs.some(row =>
-              (isPreCut ? row.productId === '' : row.productName.trim() === '') ||
-              !(row.quantity > 0),
-            );
-
-            if (hasInvalidRow) {
-              throw new Error('Please fill out every product with a quantity above 0.');
-            }
-
-            // purchaseNumber and batchNumber are left blank here.
-            // The handlePurchaseCreated cloud function assigns them.
-            // priceCost and total are filled in after the purchase is confirmed.
-            const purchase: Purchase = {
-              batchNumber: '',
-              createdAt: Timestamp.now(),
-              errorList: [],
-              isPreCut,
-              itemList: productsInputs.map(row => ({
-                priceCost: 0,
-                productId: row.productId,
-                productName: row.productName.trim(),
-                quantity: row.quantity,
-                total: 0,
-              })),
-              purchaseNumber: 0,
-              supplierId: supplier.docId,
-              supplierName: supplier.ownerName,
-              supplierNameString: supplier.ownerNameString,
-              total: 0,
-            };
-
-            await addDoc(
-              collection(db, collections.purchases)
-                .withConverter(getCollectionConverter<Purchase>()),
-              purchase,
-            );
-
-            setSupplierId('');
-            setContactMethod('');
-            setProductsInputs([createEmptyRow()]);
-            setFormMessage({ message: 'Purchase submitted successfully!', type: 'success' });
-          } catch (error) {
-            setFormMessage({ message: error.message, type: 'error' });
-          }
-        }}
-      >
-        <div className={adminModals.content}>
-          <h2>Make a Purchase</h2>
-
-          <hr />
-
-          <div className={adminModals.inputsSection}>
-            <label className={adminModals.input}>
-              Supplier
-              <select
-                onChange={event => setSupplierId(event.target.value)}
-                value={supplierId}
-              >
-                <option disabled value="">Select</option>
-
-                {suppliers.map(supplier => (
-                  <option key={supplier.docId} value={supplier.docId}>
-                    {supplier.businessName}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className={adminModals.input}>
-              Contact method
-              <select
-                onChange={event => setContactMethod(event.target.value)}
-                value={contactMethod}
-              >
-                <option disabled value="">Select</option>
-                <option value="email">Automatic Email</option>
-                <option value="other">Other</option>
-              </select>
-            </label>
-          </div>
-
-          <hr />
-
-          <label className={adminModals.inputCheckboxRow}>
-            Pre-cut
-            <input
-              checked={isPreCut}
-              onChange={() => {
-                setIsPreCut(prev => !prev);
-
-                // The two modes use different inputs, so start over with
-                // a single empty row.
-                setProductsInputs([createEmptyRow()]);
-              }}
-              type="checkbox"
+      <TabledPageContext value={tabledPageValue}>
+        <TabledPage
+          collectionString={collections.purchases}
+          setData={setPurchasesData}
+        >
+          <>
+            <TableCardButtons
+              isDeleteMode={isDeleteMode}
+              isMoreExpanded={isMoreExpanded}
+              setIsDeleteMode={setIsDeleteMode}
+                  setIsMoreExpanded={setIsMoreExpanded}
             />
-          </label>
 
-          <div className={adminModals.inputsSection}>
-            {isPreCut ? (
-              <ProductsInputsRowsPreCut
-                productsInputs={productsInputs}
-                setProductsInputs={setProductsInputs}
+            <div className={adminCommon.tableContainer}>
+              <PurchasesTable
+                isDeleteMode={isDeleteMode}
+                purchasesData={purchasesData}
               />
-            ) : (
-              <ProductsInputsRows
-                productsInputs={productsInputs}
-                setProductsInputs={setProductsInputs}
-              />
-            )}
-          </div>
-
-          <div className={styles.rowButtons}>
-            {productsInputs.length > 1 &&
-              <button
-                className={styles.removeRow}
-                onClick={event => {
-                  event.preventDefault();
-
-                  setProductsInputs(prev => {
-                    const newProductsInputs = [...prev];
-                    newProductsInputs.pop();
-
-                    return newProductsInputs;
-                  });
-                }}
-              >
-                Remove
-              </button>
-            }
-            <button
-              className={styles.addRow}
-              onClick={event => {
-                event.preventDefault();
-
-                setProductsInputs(prev => {
-                  const newProductsInputs = [...prev];
-                  newProductsInputs.push(createEmptyRow());
-
-                  return newProductsInputs;
-                });
-              }}
-            >
-              Add
-            </button>
-          </div>
-        </div>
-
-        {formMessage.message !== '' &&
-          <div
-            className={classNames(
-              adminModals.formMessage,
-              formMessage.type === 'error' ? (
-                adminModals.formMessageError
-              ) : formMessage.type === 'success' && (
-                adminModals.formMessageSuccess
-              ),
-            )}
-          >
-            {formMessage.message}
-          </div>
-        }
-
-        <div className={adminModals.buttons}>
-          <div></div>
-
-          <button
-            className={adminModals.confirmButton}
-            type="submit"
-          >
-            Submit
-          </button>
-        </div>
-      </form>
-
+            </div>
+          </>
+        </TabledPage>
+      </TabledPageContext>
     </>
   );
 }
 
-function ProductsInputsRows({
-  productsInputs,
-  setProductsInputs,
-}: ProductsInputsRowsProps) {
-  return productsInputs.map((productInput, index) => {
-    return (
-      <Fragment key={productInput.key}>
-        <label className={adminModals.input}>
-          Product
-          <input
-            onChange={event => {
-              const productName = event.target.value;
+function PurchasesTable({
+  isDeleteMode,
+  purchasesData,
+}: PurchasesTableProps) {
+  // docIds of the purchases whose item list is expanded
+  const [expanded, setExpanded] = useState<string[]>([]);
 
-              setProductsInputs(prev => prev.map((row, rowIndex) =>
-                rowIndex === index ? { ...row, productName } : row,
-              ));
-            }}
-            type="text"
-            value={productInput.productName}
-          />
-        </label>
+  const { refreshPage } = useContext(TabledPageContext);
 
-        <label className={adminModals.input}>
-          Quantity
-          <input
-            onChange={event => {
-              const quantity = Number(event.target.value);
+  const {
+    cleanupDataForDialogs,
+    dataToDelete,
+    deleteDataFormRef,
+    editDataFormRef,
+    originalData,
+    setDataToDelete,
+    setOriginalData,
+  } = useMutableTableData<PurchaseData>();
 
-              setProductsInputs(prev => prev.map((row, rowIndex) =>
-                rowIndex === index ? { ...row, quantity } : row,
-              ));
-            }}
-            placeholder="kg"
-            type="number"
-            value={productInput.quantity === 0 ? '' : productInput.quantity}
-          />
-        </label>
-      </Fragment>
-    );
-  });
-}
+  return (
+    <>
+      {purchasesData.length === 0 ? (
+        <div className={adminCommon.dataNotFoundMessage}>
+          Data not found.
+        </div>
+      ) : (
+        <table className={adminCommon.tableAdmin}>
+          <thead>
+            <tr>
+              <th>Purchase no.</th>
+              <th>Supplier</th>
+              <th>Batch number</th>
+              <th className={adminCommon.tableButtonHeading}>Item list</th>
+              <th>Total</th>
+              <th className={adminCommon.tableButtonHeading}>Confirm</th>
+              {isDeleteMode ? (
+                <th className={adminCommon.tableButtonHeading}>Delete</th>
+              ) : (
+                <th className={adminCommon.tableButtonHeading}>Edit</th>
+              )}
+            </tr>
+          </thead>
 
-function ProductsInputsRowsPreCut({
-  productsInputs,
-  setProductsInputs,
-}: ProductsInputsRowsProps) {
-  const [products, setProducts] = useState<ProductData[]>([]);
+          <tbody>
+            {purchasesData.map(purchase => {
+              const isExpanded = expanded.includes(purchase.docId);
 
-  useEffect(() => {
-    async function getProducts() {
-      const docs = (await getDocs(query(
-        collection(db, collections.products)
-          .withConverter(productConverter),
-        orderBy('name'),
-      ))).docs;
+              // A total of 0 means prices haven't been set yet
+              const isConfirmDisabled = purchase.confirmed || purchase.total === 0;
 
-      setProducts(docs.map(doc => ({ ...doc.data(), docId: doc.id })));
-    }
+              return (
+                <Fragment key={purchase.docId}>
+                  <tr>
+                    <td>{purchase.purchaseNumber}</td>
+                    <td>{purchase.supplierName}</td>
+                    <td>{purchase.batchNumber}</td>
+                    <td className={adminCommon.tableButtonCell}>
+                      <button
+                        className={adminCommon.tableButtonNormal}
+                        onClick={event => {
+                          event.preventDefault();
 
-    getProducts();
-  }, []);
+                          setExpanded(prev => isExpanded ? (
+                            prev.filter(id => id !== purchase.docId)
+                          ) : (
+                            [...prev, purchase.docId]
+                          ));
+                        }}
+                      >
+                        {isExpanded ? <BiChevronUp /> : <BiChevronDown />}
+                      </button>
+                    </td>
+                    <td>PHP {purchase.total}</td>
+                    <td className={adminCommon.tableButtonCell}>
+                      <button
+                        className={classNames(
+                          isConfirmDisabled
+                            ? adminCommon.tableButtonOutlinedDisabled
+                            : adminCommon.tableButtonOutlined,
+                        )}
+                        disabled={isConfirmDisabled}
+                        onClick={async event => {
+                          event.preventDefault();
 
-  return productsInputs.map((productInput, index) => {
-    return (
-      <Fragment key={productInput.key}>
-        <label className={adminModals.input}>
-          Product
-          <select
-            onChange={event => {
-              const productId = event.target.value;
-              const productName = products.find(product =>
-                product.docId === productId,
-              ).name;
+                          try {
+                            await updateDoc(
+                              doc(db, collections.purchases, purchase.docId),
+                              { confirmed: true },
+                            );
 
-              setProductsInputs(prev => prev.map((row, rowIndex) =>
-                rowIndex === index ? { ...row, productId, productName } : row,
-              ));
-            }}
-            value={productInput.productId}
-          >
-            <option value="">Select</option>
-            {products.map(product => (
-              <option key={product.docId} value={product.docId}>
-                {product.name}
-              </option>
-            ))}
-          </select>
-        </label>
+                            refreshPage();
+                          } catch (error) {
+                            console.error('Failed to confirm purchase:', error);
+                          }
+                        }}
+                      >
+                        <BiCheck />
+                      </button>
+                    </td>
+                    {isDeleteMode ? (
+                      <td className={adminCommon.tableButtonCell}>
+                        <button
+                          className={adminCommon.tableButtonDelete}
+                          onClick={event => {
+                            event.preventDefault();
 
-        <label className={adminModals.input}>
-          Quantity
-          <input
-            onChange={event => {
-              const quantity = Number(event.target.value);
+                            setDataToDelete(purchase);
+                          }}
+                        >
+                          <BiSolidTagX />
+                        </button>
+                      </td>
+                    ) : (
+                      <td className={adminCommon.tableButtonCell}>
+                        <button
+                          className={classNames(
+                            purchase.confirmed ?
+                              adminCommon.tableButtonDisabled :
+                              adminCommon.tableButtonNormal,
+                          )}
+                          disabled={purchase.confirmed}
+                          onClick={event => {
+                            event.preventDefault();
 
-              setProductsInputs(prev => prev.map((row, rowIndex) =>
-                rowIndex === index ? { ...row, quantity } : row,
-              ));
-            }}
-            placeholder="kg"
-            type="number"
-            value={productInput.quantity === 0 ? '' : productInput.quantity}
-          />
-        </label>
-      </Fragment>
-    );
-  });
+                            setOriginalData(purchase);
+                          }}
+                        >
+                          <BiSolidEdit />
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+
+                  {/* Subtable (item list) */}
+                  {isExpanded &&
+                    <tr>
+                      <td colSpan={7}>
+                        <div className={adminCommon.subtableContainer}>
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>Product</th>
+                                <th>Quantity</th>
+                                <th>Price cost</th>
+                                <th>Total</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {purchase.itemList.map((item, index) => (
+                                <tr key={`${item.productId}-${index}`}>
+                                  <td>{item.productName}</td>
+                                  <td>{item.quantity} kg</td>
+                                  <td>PHP {item.priceCost}</td>
+                                  <td>PHP {item.total}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+
+      {originalData &&
+        <EditPurchaseForm
+          cleanupDataForDialogs={cleanupDataForDialogs}
+          formRef={editDataFormRef}
+          purchase={originalData}
+        />
+      }
+
+      {dataToDelete &&
+        <DeleteDataDialog
+          cleanupDataForDialogs={cleanupDataForDialogs}
+          collectionString={collections.purchases}
+          docId={dataToDelete.docId}
+          formRef={deleteDataFormRef}
+          identifier={`Purchase no. ${dataToDelete.purchaseNumber}`}
+        />
+      }
+    </>
+  );
 }
 

@@ -1,4 +1,3 @@
-import type { FullName } from '../FullName.js';
 import type { FirestoreDocument } from './FirestoreDocument.js';
 
 export interface Purchase extends FirestoreDocument {
@@ -24,11 +23,7 @@ export interface Purchase extends FirestoreDocument {
   }[];
   purchaseNumber: number;
   supplierId: string;
-  supplierName: FullName;
-
-  // Queryable full name
-  supplierNameString: string;
-
+  supplierName: string;
   total: number;
 }
 
