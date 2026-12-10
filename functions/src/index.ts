@@ -17,6 +17,10 @@ export {
 } from './handleOrderWrites';
 
 export {
+  handlePurchaseCreated,
+} from './handlePurchaseCreated';
+
+export {
   recordTransactionToLedger,
 } from './recordTransactionToLedger';
 

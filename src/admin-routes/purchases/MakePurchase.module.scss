@@ -1,0 +1,18 @@
+@use '../../styles/colors.scss';
+@use '../../styles/mixins.scss';
+
+.rowButtons {
+    align-self: stretch;
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+
+    .addRow {
+        @include mixins.button-outlined($color: colors.$primary);
+    }
+
+    .removeRow {
+        @include mixins.button-outlined($color: colors.$danger);
+    }
+}
+

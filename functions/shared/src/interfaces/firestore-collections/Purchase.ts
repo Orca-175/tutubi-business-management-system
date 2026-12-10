@@ -3,6 +3,11 @@ import type { FirestoreDocument } from './FirestoreDocument.js';
 
 export interface Purchase extends FirestoreDocument {
   batchNumber: string;
+
+  // Whether the supplier has confirmed the purchase
+  confirmed: boolean;
+
+  emailSent: boolean;
   errorList: {
     description: string;
     errorType: string;

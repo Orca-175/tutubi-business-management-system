@@ -11,7 +11,7 @@ export interface InventoryEntry extends FirestoreDocument {
   productName: string;
   reservedQuantity: number;
   shelfLife: number; // Shelf life in days
-  status: 'active' | 'depleted' | 'spoiled' | 'discarded';
+  status: 'active' | 'depleted' | 'discarded' | 'spoiled';
   supplierId: string;
   supplierName: string; // Supplier.businessName
 }

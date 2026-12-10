@@ -85,6 +85,17 @@
     }
 }
 
+.inputCheckboxRow {
+    align-self: stretch;
+    display: flex;
+    justify-content: space-between;
+
+    > input {
+        height: auto;
+        width: 1.25rem;
+    }
+}
+
 .inputsSection {
     display: grid;
     grid-template-columns: repeat(2, 1fr);

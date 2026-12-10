@@ -54,9 +54,9 @@ async function recordConfirmedOrderToLedger(confirmedOrder: Order) {
       customerName: confirmedOrder.customerName,
       customerNameString: confirmedOrder.customerNameString,
       itemList: itemList,
-      transactionId: 0,
       totalProfit: confirmedOrder.totalProfit,
       totalRevenue: confirmedOrder.totalRevenue,
+      transactionId: 0,
     },
   });
 }
