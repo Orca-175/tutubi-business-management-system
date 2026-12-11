@@ -36,12 +36,11 @@ export {
   writeInventorySummaries,
 } from './writeInventorySummaries';
 
-export const writeEmployeeFilterFieldOptions = getWriteFilterFieldOptions(collections.employees);
-export const writeLedgerFilterFieldOptions = getWriteFilterFieldOptions(collections.ledger);
-export const writeOrderFilterFieldOptions = getWriteFilterFieldOptions(collections.orders);
-export const writeProductFilterFieldOptions = getWriteFilterFieldOptions(collections.products);
-export const writePurchaseFilterFieldOptions = getWriteFilterFieldOptions(collections.ledgerPurchases);
-export const writeSaleFilterFieldOptions = getWriteFilterFieldOptions(collections.ledgerSales);
-export const writeSupplierFilterFieldOptions = getWriteFilterFieldOptions(collections.suppliers);
-export const writeRoleFilterFieldOptions = getWriteFilterFieldOptions(collections.roles);
+export const writeEmployeeFilterFieldOptions = getWriteFilterFieldOptions(collections.employees, ['role.name']);
+export const writeLedgerFilterFieldOptions = getWriteFilterFieldOptions(collections.ledger, ['account', 'transactionType']);
+export const writeOrderFilterFieldOptions = getWriteFilterFieldOptions(collections.orders, ['reservationInfo.isToBeDelivered', 'status']);
+export const writeLedgerPurchaseFilterFieldOptions = getWriteFilterFieldOptions(collections.ledgerPurchases, ['supplierName']);
+export const writePurchaseFilterFieldOptions = getWriteFilterFieldOptions(collections.purchases, ['supplierName']);
+export const writeSupplyOrderFilterFieldOptions = getWriteFilterFieldOptions(collections.supplyOrders, ['supplierName']);
+export const writeRoleFilterFieldOptions = getWriteFilterFieldOptions(collections.roles, ['name']);
 

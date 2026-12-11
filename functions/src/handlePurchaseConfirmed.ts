@@ -21,7 +21,7 @@ export const handlePurchaseConfirmed = onDocumentUpdated(`${collections.purchase
   }
 
   // Only react to the change from unconfirmed to confirmed
-  if (before.confirmed || !after.confirmed) {
+  if (before.isConfirmed || !after.isConfirmed) {
     return;
   }
 

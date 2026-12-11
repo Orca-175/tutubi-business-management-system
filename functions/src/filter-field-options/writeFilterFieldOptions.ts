@@ -1,30 +1,22 @@
 import { onDocumentWritten } from 'firebase-functions/firestore';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
-import { addToFilterFieldOptions } from './addToFilterFieldOptions';
-import { deleteFromFilterFieldOptions } from './deleteFromFilterFieldOptions';
-import { editFilterFieldOptions } from './editFilterFieldOptions';
+import { syncFilterFieldOptions } from './syncFilterFieldOptions';
 
-export function getWriteFilterFieldOptions(collectionString: typeof collections[keyof typeof collections]) {
+// optionFields are the dotted paths of the fields that the collection's
+// select filters use (ex. 'role.name' for employees). Keep them in sync with
+// the select filters of the collection's page.
+export function getWriteFilterFieldOptions(
+  collectionString: typeof collections[keyof typeof collections],
+  optionFields: string[],
+) {
   return onDocumentWritten(`${collectionString}/{${collectionString}DocumentId}`, async event => {
-    const beforeDoc = event.data!.before;
-    const afterDoc = event.data!.after;
-
-    const isCreate = !beforeDoc.exists && afterDoc.exists;
-    const isUpdate = beforeDoc.exists && afterDoc.exists;
-    const isDelete = beforeDoc.exists && !afterDoc.exists;
-
-    if (isCreate) {
-      await addToFilterFieldOptions(collectionString, afterDoc);
-    }
-
-    if (isUpdate) {
-      await editFilterFieldOptions(collectionString, beforeDoc, afterDoc);
-    }
-
-    if (isDelete) {
-      await deleteFromFilterFieldOptions(collectionString, beforeDoc);
-    }
+    // before is undefined on create, and after is undefined on delete
+    await syncFilterFieldOptions(
+      collectionString,
+      optionFields,
+      event.data?.before.data(),
+      event.data?.after.data(),
+    );
   });
 }
-
