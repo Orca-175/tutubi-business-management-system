@@ -3,7 +3,7 @@ import type { PurchaseData } from 'shared/interfaces/firestore-collections';
 
 import classNames from 'classnames';
 import { doc, updateDoc } from 'firebase/firestore';
-import { Fragment, useContext, useState } from 'react';
+import { useContext, useState } from 'react';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 import type { FormMessage } from '../../interfaces/FormMessage';
@@ -12,7 +12,6 @@ import { TabledPageContext } from '../../context/TabledPageContext';
 import { db } from '../../firebase/firebase';
 import adminModals from '../../styles/common-styles/AdminModals.module.scss';
 import styles from './EditPurchaseForm.module.scss';
-import makePurchase from './MakePurchase.module.scss';
 
 interface Props {
   cleanupDataForDialogs?: () => void;
@@ -159,11 +158,11 @@ export function EditPurchaseForm({
                   </label>
 
                   <label className={adminModals.input}>
-                    Price cost
+                    Bought at
                     <input
                       min="0"
                       onChange={event => updateRow(index, { priceCost: event.target.value })}
-                      placeholder="Per kg"
+                      placeholder="PHP per kg"
                       step="any"
                       type="number"
                       value={rows[index].priceCost}

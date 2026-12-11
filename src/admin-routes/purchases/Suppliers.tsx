@@ -48,12 +48,12 @@ export function Suppliers() {
       },
       {
         field: 'ownerName.middleName',
-        label: 'Owner first name',
+        label: 'Owner middle name',
         type: 'text',
       },
       {
         field: 'ownerName.lastName',
-        label: 'Owner first name',
+        label: 'Owner last name',
         type: 'text',
       },
     ],

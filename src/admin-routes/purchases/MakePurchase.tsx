@@ -211,7 +211,7 @@ function PurchasesTable({
                               <tr>
                                 <th>Product</th>
                                 <th>Quantity</th>
-                                <th>Price cost</th>
+                                <th>Bought at</th>
                                 <th>Total</th>
                               </tr>
                             </thead>
