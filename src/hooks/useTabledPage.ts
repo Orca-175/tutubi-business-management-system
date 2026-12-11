@@ -16,9 +16,10 @@ export function useTabledPage<T>(
   initialOrderByField: string,
   setData: Dispatch<SetStateAction<(T & { docId: string })[]>>,
   itemsPerPage: number = 20,
+  initialOrderByDirection: 'asc' | 'desc' = 'asc',
 ) {
   const [orderByField, setOrderByField] = useState(initialOrderByField);
-  const [orderByDirection, setOrderByDirection] = useState<'asc' | 'desc'>('asc');
+  const [orderByDirection, setOrderByDirection] = useState<'asc' | 'desc'>(initialOrderByDirection);
 
   const filters = useFilters();
   const rangeFilters = useRangeFilters();
@@ -32,6 +33,7 @@ export function useTabledPage<T>(
       [...filters.queryConstraints, ...rangeFilters.rangeQueryConstraints],
       itemsPerPage,
       orderByField,
+      orderByDirection,
       setData,
       pagination.initPagination,
     );

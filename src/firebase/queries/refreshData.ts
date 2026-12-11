@@ -12,6 +12,7 @@ export async function refreshData<T>(
   filterConstraints: QueryFilterConstraint[],
   itemsPerPage: number,
   orderByString: string,
+  orderByDirection: 'asc' | 'desc' = 'asc',
   setData: Dispatch<SetStateAction<(T & { docId: string })[]>>,
   initPagination: (
     startDoc: QueryDocumentSnapshot,
@@ -26,7 +27,7 @@ export async function refreshData<T>(
       ...filterConstraints,
     ),
     limit(itemsPerPage + 1),
-    orderBy(orderByString),
+    orderBy(orderByString, orderByDirection),
   ))).docs;
   const nextPageExists = docs.length > itemsPerPage;
 

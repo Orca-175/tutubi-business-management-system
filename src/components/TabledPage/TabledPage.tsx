@@ -80,6 +80,7 @@ export function TabledPage<T>({
         getConverter(),
         itemsPerPage,
         orderByField,
+        orderByDirection,
         setData,
         setIsLoading,
         initPagination,
@@ -93,6 +94,7 @@ export function TabledPage<T>({
         [...queryConstraints, ...rangeQueryConstraints],
         itemsPerPage,
         orderByField,
+        orderByDirection,
         setData,
         initPagination,
       );
@@ -104,6 +106,7 @@ export function TabledPage<T>({
     isLoading,
     itemsPerPage,
     orderByField,
+    orderByDirection,
     queryConstraints,
     rangeQueryConstraints,
     setData,

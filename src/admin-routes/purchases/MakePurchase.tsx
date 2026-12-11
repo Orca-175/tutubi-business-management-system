@@ -32,6 +32,8 @@ export function MakePurchase() {
     getCollectionConverter<Purchase>(),
     'purchaseNumber',
     setPurchasesData,
+    20,
+    'desc',
   );
 
   const {isDeleteMode, isMoreExpanded, setIsDeleteMode, setIsMoreExpanded} = useTableCardButtons();

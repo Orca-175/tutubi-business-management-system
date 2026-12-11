@@ -11,6 +11,7 @@ export async function getInitialData<T>(
   converter: FirestoreDataConverter<T>,
   itemsPerPage: number,
   orderByString: string = 'createdAt',
+  orderByDirection: 'asc' | 'desc' = 'asc',
   setData: Dispatch<SetStateAction<(T & { docId: string })[]>>,
   setIsLoading: Dispatch<SetStateAction<boolean>>,
   initPagination: (
@@ -23,7 +24,7 @@ export async function getInitialData<T>(
     collection(db, collectionString)
       .withConverter(converter),
     limit(itemsPerPage + 1),
-    orderBy(orderByString),
+    orderBy(orderByString, orderByDirection),
   ))).docs;
   const nextPageExists = docs.length > itemsPerPage;
 
