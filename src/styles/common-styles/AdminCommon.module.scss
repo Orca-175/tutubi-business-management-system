@@ -133,6 +133,10 @@
         @include mixins.button-outlined($color: colors.$primary);
     }
 
+    .tableButtonOutlinedDanger {
+        @include mixins.button-outlined($color: colors.$danger);
+    }
+
     .tableButtonOutlinedDisabled {
         @include mixins.button-outlined($color: colors.$button-disabled);
 

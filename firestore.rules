@@ -65,5 +65,9 @@ service cloud.firestore {
     match /suppliers/{supplierId} {
       allow read, write: if request.auth.token.admin == true;
     }
+
+    match /supplyOrders/{supplyOrderId} {
+      allow read, write: if request.auth.token.admin == true;
+    }
   }
 }

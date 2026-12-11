@@ -3,8 +3,11 @@ import type { Purchase, PurchaseData } from 'shared/interfaces/firestore-collect
 import classNames from 'classnames';
 import { doc, updateDoc } from 'firebase/firestore';
 import { Fragment, useContext, useState } from 'react';
-import { BiCheck, BiChevronDown, BiChevronUp, BiSolidEdit, BiSolidTagX } from 'react-icons/bi';
+import { BiCheck, BiChevronDown, BiChevronUp, BiError, BiSolidEdit, BiSolidTagX } from 'react-icons/bi';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
+
+import type { FilterConfig } from '../../interfaces/FilterConfig';
+import type { FormMessage } from '../../interfaces/FormMessage';
 
 import { DeleteDataDialog } from '../../components/DeleteDialog/DeleteDataDialog';
 import { TableCardButtons } from '../../components/TableCardButtons';
@@ -16,8 +19,10 @@ import { useMutableTableData } from '../../hooks/useMutableTableData';
 import { useTableCardButtons } from '../../hooks/useTableCardButtons';
 import { useTabledPage } from '../../hooks/useTabledPage';
 import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
+import adminModals from '../../styles/common-styles/AdminModals.module.scss';
 import { EditPurchaseForm } from './EditPurchaseForm';
 import { PurchasesForm } from './PurchasesForm';
+import { ShowErrorsDialog } from './ShowErrorsDialog';
 
 interface PurchasesTableProps {
   isDeleteMode: boolean;
@@ -38,6 +43,16 @@ export function MakePurchase() {
 
   const {isDeleteMode, isMoreExpanded, setIsDeleteMode, setIsMoreExpanded} = useTableCardButtons();
 
+  const filterConfig: FilterConfig = {
+    normal: [
+      {
+        field: 'supplierName',
+        label: 'Supplier',
+        type: 'select',
+      },
+    ],
+  };
+
   return (
     <>
       <PurchasesForm />
@@ -45,6 +60,7 @@ export function MakePurchase() {
       <TabledPageContext value={tabledPageValue}>
         <TabledPage
           collectionString={collections.purchases}
+          filterConfig={filterConfig}
           setData={setPurchasesData}
         >
           <>
@@ -75,6 +91,9 @@ function PurchasesTable({
   // docIds of the purchases whose item list is expanded
   const [expanded, setExpanded] = useState<string[]>([]);
 
+  // Error from the last table action, shown above the table
+  const [actionMessage, setActionMessage] = useState<FormMessage>({ message: '', type: '' });
+
   const { refreshPage } = useContext(TabledPageContext);
 
   const {
@@ -87,8 +106,39 @@ function PurchasesTable({
     setOriginalData,
   } = useMutableTableData<PurchaseData>();
 
+  // The show errors dialog opens when errorsPurchase is set
+  const {
+    cleanupDataForDialogs: cleanupErrorsDialog,
+    editDataFormRef: showErrorsDialogRef,
+    originalData: errorsPurchase,
+    setOriginalData: setErrorsPurchase,
+  } = useMutableTableData<PurchaseData>();
+
+  // The dialog reads the purchase from the current page data, so it shows
+  // the latest errorList after an error is resolved and the page refreshes
+  const errorsPurchaseData = errorsPurchase &&
+    purchasesData.find(purchase => purchase.docId === errorsPurchase.docId);
+
+  const hasUnresolvedErrors = (purchase: PurchaseData) =>
+    purchase.errorList.some(error => !error.isResolved);
+
+  // The show errors column only appears when a purchase on this page has
+  // unresolved errors
+  const showErrorsColumn = purchasesData.some(hasUnresolvedErrors);
+
   return (
     <>
+      {actionMessage.message !== '' &&
+        <div
+          className={classNames(
+            adminModals.formMessage,
+            adminModals.formMessageError,
+          )}
+        >
+          {actionMessage.message}
+        </div>
+      }
+
       {purchasesData.length === 0 ? (
         <div className={adminCommon.dataNotFoundMessage}>
           Data not found.
@@ -103,6 +153,9 @@ function PurchasesTable({
               <th className={adminCommon.tableButtonHeading}>Item list</th>
               <th>Total</th>
               <th className={adminCommon.tableButtonHeading}>Confirm</th>
+              {showErrorsColumn &&
+                <th className={adminCommon.tableButtonHeading}>Show errors</th>
+              }
               {isDeleteMode ? (
                 <th className={adminCommon.tableButtonHeading}>Delete</th>
               ) : (
@@ -116,7 +169,10 @@ function PurchasesTable({
               const isExpanded = expanded.includes(purchase.docId);
 
               // A total of 0 means prices haven't been set yet
-              const isConfirmDisabled = purchase.confirmed || purchase.total === 0;
+              const isConfirmDisabled = purchase.isConfirmed || purchase.total === 0;
+
+              // Confirmed purchases are locked, unless they have errors to fix
+              const isEditDisabled = purchase.isConfirmed && !hasUnresolvedErrors(purchase);
 
               return (
                 <Fragment key={purchase.docId}>
@@ -155,18 +211,40 @@ function PurchasesTable({
                           try {
                             await updateDoc(
                               doc(db, collections.purchases, purchase.docId),
-                              { confirmed: true },
+                              { isConfirmed: true },
                             );
 
+                            setActionMessage({ message: '', type: '' });
                             refreshPage();
                           } catch (error) {
-                            console.error('Failed to confirm purchase:', error);
+                            setActionMessage({
+                              message: `Couldn't confirm purchase no. ${purchase.purchaseNumber}: ${
+                                error instanceof Error ? error.message : 'Something went wrong.'
+                              }`,
+                              type: 'error',
+                            });
                           }
                         }}
                       >
                         <BiCheck />
                       </button>
                     </td>
+                    {showErrorsColumn &&
+                      <td className={adminCommon.tableButtonCell}>
+                        {hasUnresolvedErrors(purchase) &&
+                          <button
+                            className={adminCommon.tableButtonOutlinedDanger}
+                            onClick={event => {
+                              event.preventDefault();
+
+                              setErrorsPurchase(purchase);
+                            }}
+                          >
+                            <BiError />
+                          </button>
+                        }
+                      </td>
+                    }
                     {isDeleteMode ? (
                       <td className={adminCommon.tableButtonCell}>
                         <button
@@ -184,11 +262,11 @@ function PurchasesTable({
                       <td className={adminCommon.tableButtonCell}>
                         <button
                           className={classNames(
-                            purchase.confirmed ?
+                            isEditDisabled ?
                               adminCommon.tableButtonDisabled :
                               adminCommon.tableButtonNormal,
                           )}
-                          disabled={purchase.confirmed}
+                          disabled={isEditDisabled}
                           onClick={event => {
                             event.preventDefault();
 
@@ -204,7 +282,7 @@ function PurchasesTable({
                   {/* Subtable (item list) */}
                   {isExpanded &&
                     <tr>
-                      <td colSpan={7}>
+                      <td colSpan={showErrorsColumn ? 8 : 7}>
                         <div className={adminCommon.subtableContainer}>
                           <table>
                             <thead>
@@ -242,6 +320,14 @@ function PurchasesTable({
           cleanupDataForDialogs={cleanupDataForDialogs}
           formRef={editDataFormRef}
           purchase={originalData}
+        />
+      }
+
+      {errorsPurchaseData &&
+        <ShowErrorsDialog
+          cleanupDataForDialogs={cleanupErrorsDialog}
+          formRef={showErrorsDialogRef}
+          purchase={errorsPurchaseData}
         />
       }
 

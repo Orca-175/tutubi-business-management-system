@@ -90,8 +90,10 @@ export function EditPurchaseForm({
           );
 
           refreshPage();
-          formRef.current.close();
-          cleanupDataForDialogs?.();
+          setFormMessage({
+            message: 'Purchase edited successfully!',
+            type: 'success',
+          });
         } catch (error) {
           setFormMessage({
             message: error instanceof Error ? error.message : 'Something went wrong.',
@@ -185,6 +187,7 @@ export function EditPurchaseForm({
           <div
             className={classNames(
               adminModals.formMessage,
+              formMessage.type === 'success' && adminModals.formMessageSuccess,
               formMessage.type === 'error' && adminModals.formMessageError,
             )}
           >

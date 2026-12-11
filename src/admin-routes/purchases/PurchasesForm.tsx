@@ -97,10 +97,10 @@ export function PurchasesForm() {
             // priceCost and total are filled in after the purchase is confirmed.
             const purchase: Purchase = {
               batchNumber: '',
-              confirmed: false,
               createdAt: Timestamp.now(),
-              emailSent: false,
               errorList: [],
+              isConfirmed: false,
+              isEmailSent: false,
               isPreCut,
               itemList: productsInputs.map(row => ({
                 priceCost: 0,
