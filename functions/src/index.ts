@@ -17,6 +17,10 @@ export {
 } from './handleOrderWrites';
 
 export {
+  handlePurchaseConfirmed,
+} from './handlePurchaseConfirmed';
+
+export {
   handlePurchaseCreated,
 } from './handlePurchaseCreated';
 

@@ -28,3 +28,5 @@ export type { Settings } from './interfaces/firestore-collections/Settings.js';
 
 export type { Supplier, SupplierData } from './interfaces/firestore-collections/Supplier.js';
 
+export type { SupplyOrder, SupplyOrderData } from './interfaces/firestore-collections/SupplyOrder.js';
+

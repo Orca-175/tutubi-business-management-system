@@ -1,4 +1,3 @@
-// TODO: Slowly move over to using this over the individual strings
 export const collections = {
   clients: 'clients',
   employees: 'employees',
@@ -14,5 +13,6 @@ export const collections = {
   roles: 'roles',
   settings: 'settings',
   suppliers: 'suppliers',
+  supplyOrders: 'supplyOrders',
 };
 
