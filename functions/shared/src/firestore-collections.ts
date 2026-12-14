@@ -30,3 +30,5 @@ export type { Supplier, SupplierData } from './interfaces/firestore-collections/
 
 export type { SupplyOrder, SupplyOrderData } from './interfaces/firestore-collections/SupplyOrder.js';
 
+export type { YieldEntry, YieldEntryData } from './interfaces/firestore-collections/YieldEntry.js';
+

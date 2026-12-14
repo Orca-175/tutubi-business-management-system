@@ -29,6 +29,7 @@ export const handlePurchaseConfirmed = onDocumentUpdated(`${collections.purchase
     batchNumber: after.batchNumber,
     createdAt: FieldValue.serverTimestamp(),
     isPreCut: after.isPreCut,
+    isYielded: false,
     itemList: after.itemList.map(item => ({
       isAddedToInventory: false,
       isConfirmed: false,

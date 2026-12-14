@@ -14,5 +14,6 @@ export const collections = {
   settings: 'settings',
   suppliers: 'suppliers',
   supplyOrders: 'supplyOrders',
+  yield: 'yield',
 };
 
