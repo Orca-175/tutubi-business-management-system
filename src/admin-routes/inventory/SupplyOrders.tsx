@@ -1,4 +1,4 @@
-import type { InventoryEntry, Product, SupplyOrder, SupplyOrderData } from 'shared/interfaces/firestore-collections';
+import type { InventoryEntry, Product, SupplyOrder, SupplyOrderData, YieldEntry } from 'shared/interfaces/firestore-collections';
 
 import classNames from 'classnames';
 import { collection, doc, runTransaction, Timestamp } from 'firebase/firestore';
@@ -19,11 +19,17 @@ import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
 import adminModals from '../../styles/common-styles/AdminModals.module.scss';
 import { FlagErrorForm, type ItemToFlag } from './FlagErrorForm';
 
+interface SupplyOrdersProps {
+  // Switches to the Yield tab with the given yield entry highlighted
+  onGoToYield: (yieldEntryId: string) => void;
+}
+
 interface SupplyOrdersTableProps {
+  onGoToYield: (yieldEntryId: string) => void;
   supplyOrdersData: SupplyOrderData[];
 }
 
-export function SupplyOrders() {
+export function SupplyOrders({ onGoToYield }: SupplyOrdersProps) {
   const [supplyOrdersData, setSupplyOrdersData] = useState<SupplyOrderData[]>([]);
 
   const tabledPageValue = useTabledPage(
@@ -59,13 +65,16 @@ export function SupplyOrders() {
         filterConfig={filterConfig}
         setData={setSupplyOrdersData}
       >
-        <SupplyOrdersTable supplyOrdersData={supplyOrdersData} />
+        <SupplyOrdersTable
+          onGoToYield={onGoToYield}
+          supplyOrdersData={supplyOrdersData}
+        />
       </TabledPage>
     </TabledPageContext>
   );
 }
 
-function SupplyOrdersTable({ supplyOrdersData }: SupplyOrdersTableProps) {
+function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableProps) {
   // docIds of the supply orders whose item list is expanded
   const [expanded, setExpanded] = useState<string[]>([]);
 
@@ -109,7 +118,7 @@ function SupplyOrdersTable({ supplyOrdersData }: SupplyOrdersTableProps) {
         }
 
         const updatedItemList = itemList.map((item, index) =>
-          index === itemIndex ? { ...item, isConfirmed: true } : item,
+          index === itemIndex ? { ...item, confirmedAt: Timestamp.now(), isConfirmed: true } : item,
         );
 
         transaction.update(supplyOrderRef, { itemList: updatedItemList });
@@ -223,6 +232,79 @@ function SupplyOrdersTable({ supplyOrdersData }: SupplyOrdersTableProps) {
     }
   };
 
+  // Goes to the yield entry of a non-pre-cut supply order in the Yield tab,
+  // creating the entry first if the order doesn't have one yet. The yield
+  // entry shares its docId with the supply order, so an order can't get two
+  // yield entries.
+  const goToYield = async (supplyOrderDocId: string, purchaseNumber: number) => {
+    try {
+      const supplyOrderRef = doc(db, collections.supplyOrders, supplyOrderDocId)
+        .withConverter(getCollectionConverter<SupplyOrder>());
+      const yieldEntryRef = doc(db, collections.yield, supplyOrderDocId)
+        .withConverter(getCollectionConverter<YieldEntry>());
+
+      await runTransaction(db, async transaction => {
+        const [supplyOrderSnap, yieldEntrySnap] = await Promise.all([
+          transaction.get(supplyOrderRef),
+          transaction.get(yieldEntryRef),
+        ]);
+
+        // An existing entry is just shown, not created again
+        if (yieldEntrySnap.exists()) {
+          return;
+        }
+
+        if (!supplyOrderSnap.exists()) {
+          throw new Error('Supply order no longer exists.');
+        }
+
+        const supplyOrder = supplyOrderSnap.data();
+
+        // Recheck against the latest data, since the table may be stale
+        if (supplyOrder.isPreCut) {
+          throw new Error('Pre-cut orders go straight to the inventory.');
+        }
+
+        if (supplyOrder.itemList.some(item => !item.isConfirmed)) {
+          throw new Error('Every item in the order must be confirmed first.');
+        }
+
+        // A butchered order should already have a yield entry
+        if (supplyOrder.isYielded) {
+          throw new Error('The products of this order have already been butchered, but its yield entry is missing.');
+        }
+
+        // The yield results stay blank until the yielded products are
+        // recorded in the Yield tab
+        const yieldEntry: YieldEntry = {
+          batchNumber: supplyOrder.batchNumber,
+          costRatio: 0,
+          createdAt: Timestamp.now(),
+          inputQuantity: supplyOrder.itemList.reduce((sum, item) => sum + item.quantity, 0),
+          inputTotal: supplyOrder.total,
+          isAddedToInventory: false,
+          purchaseNumber: supplyOrder.purchaseNumber,
+          supplierId: supplyOrder.supplierId,
+          supplierName: supplyOrder.supplierName,
+          wasteQuantity: 0,
+          yieldList: [],
+          yieldPercentage: 0,
+        };
+
+        transaction.set(yieldEntryRef, yieldEntry);
+      });
+
+      onGoToYield(supplyOrderDocId);
+    } catch (error) {
+      setActionMessage({
+        message: `Couldn't send purchase no. ${purchaseNumber} to Yield: ${
+          error instanceof Error ? error.message : 'Something went wrong.'
+        }`,
+        type: 'error',
+      });
+    }
+  };
+
   if (supplyOrdersData.length === 0) {
     return (
       <div className={adminCommon.dataNotFoundMessage}>
@@ -265,7 +347,8 @@ function SupplyOrdersTable({ supplyOrdersData }: SupplyOrdersTableProps) {
           // Yield and inventory actions wait until every item is confirmed
           const hasUnconfirmedItems = supplyOrder.itemList.some(item => !item.isConfirmed);
 
-          // Only non-pre-cut orders need processing in Yield
+          // Only non-pre-cut orders go through Yield. Butchered orders stay
+          // enabled so their yield entry can still be viewed.
           const isYieldDisabled = hasUnconfirmedItems || supplyOrder.isPreCut;
 
           return (
@@ -307,6 +390,11 @@ function SupplyOrdersTable({ supplyOrdersData }: SupplyOrdersTableProps) {
                         adminCommon.tableButtonNormal,
                     )}
                     disabled={isYieldDisabled}
+                    onClick={event => {
+                      event.preventDefault();
+
+                      goToYield(supplyOrder.docId, supplyOrder.purchaseNumber);
+                    }}
                   >
                     <BiChevronRight />
                   </button>

@@ -1,0 +1,61 @@
+@use '../../styles/colors.scss';
+@use '../../styles/mixins.scss';
+
+// Product, quantity and computed price cost of each yielded product
+.yieldRows {
+    align-self: stretch;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.rowButtons {
+    align-self: stretch;
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+
+    .addRow {
+        @include mixins.button-outlined($color: colors.$primary);
+    }
+
+    .removeRow {
+        @include mixins.button-outlined($color: colors.$danger);
+    }
+}
+
+.spacer {
+    display: none;
+}
+
+.summary {
+    align-self: stretch;
+    display: grid;
+    gap: .5rem 1rem;
+    grid-template-columns: repeat(2, 1fr);
+
+    > * {
+        display: flex;
+        justify-content: space-between;
+    }
+}
+
+.warning {
+    color: colors.$danger;
+}
+
+@media (max-width: 980px) {
+    .productInput:not(:first-child) {
+        margin-top: 1rem;
+    }
+
+    .spacer {
+        display: block;
+    }
+
+    .yieldRows {
+        grid-template-columns: repeat(2, 1fr);
+        gap: .5rem 1rem;
+    }
+}
+

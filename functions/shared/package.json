@@ -9,7 +9,8 @@
     "./interfaces/firestore-collections": "./lib/firestore-collections.js",
     "./interfaces/firestore-collection-strings": "./lib/firestore-collection-strings.js",
     "./interfaces": "./lib/interfaces.js",
-    "./helpers": "./lib/helpers.js"
+    "./helpers": "./lib/helpers.js",
+    "./raw-materials": "./lib/raw-materials.js"
   },
   "scripts": {
     "build": "tsc",

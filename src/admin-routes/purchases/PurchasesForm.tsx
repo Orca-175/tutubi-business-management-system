@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
+import { rawMaterials } from 'shared/raw-materials';
 
 import { getCollectionConverter } from '../../firebase/converters/collectionConverter';
 import { productConverter } from '../../firebase/converters/collectionConverters';
@@ -83,9 +84,10 @@ export function PurchasesForm() {
               throw new Error('Please select a supplier and contact method.');
             }
 
+            // Pre-cut rows hold a product and non-pre-cut rows hold a raw
+            // material, but both are stored in productId
             const hasInvalidRow = productsInputs.some(row =>
-              (isPreCut ? row.productId === '' : row.productName.trim() === '') ||
-              !(row.quantity > 0),
+              row.productId === '' || !(row.quantity > 0),
             );
 
             if (hasInvalidRow) {
@@ -262,6 +264,16 @@ export function PurchasesForm() {
   );
 }
 
+// Whether a product or raw material is already selected in another row, so
+// the same one can't be listed twice in a purchase
+function isSelectedInOtherRow(
+  productsInputs: ProductInputRow[],
+  rowIndex: number,
+  productId: string,
+) {
+  return productsInputs.some((row, index) => index !== rowIndex && row.productId === productId);
+}
+
 function ProductsInputsRows({
   productsInputs,
   setProductsInputs,
@@ -271,17 +283,30 @@ function ProductsInputsRows({
       <Fragment key={productInput.key}>
         <label className={adminModals.input}>
           Product
-          <input
+          <select
             onChange={event => {
-              const productName = event.target.value;
+              const productId = event.target.value;
+              const productName = rawMaterials.find(rawMaterial =>
+                rawMaterial.id === productId,
+              )?.name ?? '';
 
               setProductsInputs(prev => prev.map((row, rowIndex) =>
-                rowIndex === index ? { ...row, productName } : row,
+                rowIndex === index ? { ...row, productId, productName } : row,
               ));
             }}
-            type="text"
-            value={productInput.productName}
-          />
+            value={productInput.productId}
+          >
+            <option value="">Select</option>
+            {rawMaterials.map(rawMaterial => (
+              <option
+                disabled={isSelectedInOtherRow(productsInputs, index, rawMaterial.id)}
+                key={rawMaterial.id}
+                value={rawMaterial.id}
+              >
+                {rawMaterial.name}
+              </option>
+            ))}
+          </select>
         </label>
 
         <label className={adminModals.input}>
@@ -344,7 +369,11 @@ function ProductsInputsRowsPreCut({
           >
             <option value="">Select</option>
             {products.map(product => (
-              <option key={product.docId} value={product.docId}>
+              <option
+                disabled={isSelectedInOtherRow(productsInputs, index, product.docId)}
+                key={product.docId}
+                value={product.docId}
+              >
                 {product.name}
               </option>
             ))}

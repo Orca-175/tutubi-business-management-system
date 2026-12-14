@@ -1,11 +1,27 @@
 import type { Dispatch, SetStateAction } from 'react';
 
-import { collection, type FirestoreDataConverter, getDocs, limit, orderBy, query, QueryDocumentSnapshot } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  type FirestoreDataConverter,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  type QueryConstraint,
+  QueryDocumentSnapshot,
+  startAt,
+} from 'firebase/firestore';
 
 import { db } from '../firebase';
 
 // Initializes the data of a table page on first mount. Should only be called when isLoading is true
 // in the component
+//
+// If startAtDocId is given, the first page starts at that document instead of
+// at the beginning, so a specific row can be shown (ex. when coming from
+// another tab). It falls back to the beginning if the document doesn't exist.
 export async function getInitialData<T>(
   collectionString: string,
   converter: FirestoreDataConverter<T>,
@@ -19,12 +35,24 @@ export async function getInitialData<T>(
     endDoc: QueryDocumentSnapshot,
     nextPageExists: boolean,
   ) => void,
+  startAtDocId?: string,
 ) {
+  const cursorConstraints: QueryConstraint[] = [];
+
+  if (startAtDocId) {
+    const startAtDoc = await getDoc(doc(db, collectionString, startAtDocId));
+
+    if (startAtDoc.exists()) {
+      cursorConstraints.push(startAt(startAtDoc));
+    }
+  }
+
   const docs = (await getDocs(query(
     collection(db, collectionString)
       .withConverter(converter),
     limit(itemsPerPage + 1),
     orderBy(orderByString, orderByDirection),
+    ...cursorConstraints,
   ))).docs;
   const nextPageExists = docs.length > itemsPerPage;
 

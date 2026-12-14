@@ -31,6 +31,7 @@ export const handlePurchaseConfirmed = onDocumentUpdated(`${collections.purchase
     isPreCut: after.isPreCut,
     isYielded: false,
     itemList: after.itemList.map(item => ({
+      confirmedAt: null,
       isAddedToInventory: false,
       isConfirmed: false,
       priceCost: item.priceCost,

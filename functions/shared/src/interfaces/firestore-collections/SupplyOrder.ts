@@ -8,7 +8,13 @@ export interface SupplyOrder extends FirestoreDocument {
   // Whether a non-pre-cut order has been processed in the Yield tab
   isYielded: boolean;
 
+  // For non-pre-cut supply orders, productId and productName hold the id and
+  // name of a raw material from shared/raw-materials instead of a product
   itemList: {
+    // When the item was confirmed to have arrived correct, which is its
+    // delivery date. Null until confirmed.
+    confirmedAt: null | TimestampBridge;
+
     error?: {
       description: string;
       type: 'incorrect-price' | 'incorrect-product' | 'incorrect-quantity';

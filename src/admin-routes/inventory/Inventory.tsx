@@ -10,6 +10,10 @@ import { Yield } from './Yield';
 export function Inventory() {
   const [tab, setTab] = useState('Stock');
 
+  // docId of the yield entry to start at and highlight when coming from a
+  // supply order's Go to Yield button
+  const [yieldTabCursor, setYieldTabCursor] = useState('');
+
   const tabs = ['Stock', 'Supply Orders', 'Yield', 'Products'];
 
   return (
@@ -21,6 +25,7 @@ export function Inventory() {
             key={tabName}
             onClick={() => {
               setTab(tabName);
+              setYieldTabCursor('');
             }}
           >
             {tabName}
@@ -33,9 +38,14 @@ export function Inventory() {
       {tab === 'Stock' ? (
         <Stock />
       ) : tab === 'Supply Orders'  ? (
-        <SupplyOrders />
+        <SupplyOrders
+          onGoToYield={yieldEntryId => {
+            setTab('Yield');
+            setYieldTabCursor(yieldEntryId);
+          }}
+        />
       ) : tab === 'Yield' ? (
-        <Yield />
+        <Yield tabCursor={yieldTabCursor} />
       ) : (
         <Products />
       )}

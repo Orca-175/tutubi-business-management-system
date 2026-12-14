@@ -19,6 +19,11 @@ interface Props<T> {
   collectionString: string;
   filterConfig?: FilterConfig;
   setData: Dispatch<SetStateAction<(T & { docId: string })[]>>;
+
+  // docId of a document to start the first page at, so a specific row can be
+  // shown when coming from another tab. Only used on the first load.
+  startAtDocId?: string;
+
   // setOrderByDirection
   // setOrderByString
 }
@@ -28,6 +33,7 @@ export function TabledPage<T>({
   collectionString,
   filterConfig,
   setData,
+  startAtDocId,
 }: Props<T>) {
   const [isLoading, setIsLoading] = useState(true);
   const [areFiltersExpanded, setAreFiltersExpanded] = useState(false);
@@ -84,6 +90,7 @@ export function TabledPage<T>({
         setData,
         setIsLoading,
         initPagination,
+        startAtDocId,
       );
 
       getFilterFieldOptions(collectionString, setFilterFieldOptions);
@@ -111,6 +118,7 @@ export function TabledPage<T>({
     rangeQueryConstraints,
     setData,
     setFilterFieldOptions,
+    startAtDocId,
   ]);
 
   return (
