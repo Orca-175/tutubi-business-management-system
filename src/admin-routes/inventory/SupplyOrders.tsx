@@ -136,14 +136,10 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
     }
   };
 
-  // Creates an inventory entry from a confirmed item of a pre-cut supply
-  // order and marks the item as added, in one transaction so the item can't
-  // be added twice.
-  const addItemToInventory = async (
-    supplyOrderDocId: string,
-    itemIndex: number,
-    productName: string,
-  ) => {
+  // Creates an inventory entry for every item of a confirmed pre-cut supply
+  // order and marks the items as added, in one transaction so the order
+  // can't be added twice.
+  const addOrderToInventory = async (supplyOrderDocId: string, purchaseNumber: number) => {
     try {
       const supplyOrderRef = doc(db, collections.supplyOrders, supplyOrderDocId)
         .withConverter(getCollectionConverter<SupplyOrder>());
@@ -156,67 +152,70 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
         }
 
         const supplyOrder = supplyOrderSnap.data();
-        const item = supplyOrder.itemList[itemIndex];
 
         // Recheck against the latest data, since the table may be stale
         if (!supplyOrder.isPreCut) {
           throw new Error('Non-pre-cut orders go through Yield first.');
         }
 
+        // Items with errors can't be confirmed, so this also covers errors
         if (supplyOrder.itemList.some(item => !item.isConfirmed)) {
           throw new Error('Every item in the order must be confirmed first.');
         }
 
-        if (item.error) {
-          throw new Error('The item has an error that needs to be fixed first.');
+        if (supplyOrder.itemList.some(item => item.isAddedToInventory)) {
+          throw new Error('The order is already in the inventory.');
         }
 
-        if (item.isAddedToInventory) {
-          throw new Error('The item is already in the inventory.');
-        }
+        // Transactions require every read to happen before any write
+        const productSnaps = await Promise.all(supplyOrder.itemList.map(item =>
+          transaction.get(
+            doc(db, collections.products, item.productId)
+              .withConverter(getCollectionConverter<Product>()),
+          ),
+        ));
 
-        const productRef = doc(db, collections.products, item.productId)
-          .withConverter(getCollectionConverter<Product>());
-        const productSnap = await transaction.get(productRef);
-
-        if (!productSnap.exists()) {
-          throw new Error('The product no longer exists.');
-        }
-
-        const { shelfLife } = productSnap.data();
-
-        // Shelf life counts from when the stock is added to the inventory
         const createdAt = Timestamp.now();
-        const expiresAt = Timestamp.fromMillis(
-          createdAt.toMillis() + shelfLife * 24 * 60 * 60 * 1000,
-        );
 
-        const inventoryEntry: InventoryEntry = {
-          batchNumber: supplyOrder.batchNumber,
-          createdAt,
-          currentQuantity: item.quantity,
-          expiresAt,
-          outgoingQuantity: 0,
-          priceCost: item.priceCost,
-          productId: item.productId,
-          productName: item.productName,
-          reservedQuantity: 0,
-          shelfLife,
-          status: 'active',
-          supplierId: supplyOrder.supplierId,
-          supplierName: supplyOrder.supplierName,
-        };
+        for (const [index, item] of supplyOrder.itemList.entries()) {
+          const productSnap = productSnaps[index];
 
-        transaction.set(
-          doc(collection(db, collections.inventory))
-            .withConverter(getCollectionConverter<InventoryEntry>()),
-          inventoryEntry,
-        );
+          if (!productSnap.exists()) {
+            throw new Error(`${item.productName} no longer exists as a product.`);
+          }
+
+          const { shelfLife } = productSnap.data();
+
+          // Shelf life counts from when the stock is added to the inventory
+          const expiresAt = Timestamp.fromMillis(
+            createdAt.toMillis() + shelfLife * 24 * 60 * 60 * 1000,
+          );
+
+          const inventoryEntry: InventoryEntry = {
+            batchNumber: supplyOrder.batchNumber,
+            createdAt,
+            currentQuantity: item.quantity,
+            expiresAt,
+            outgoingQuantity: 0,
+            priceCost: item.priceCost,
+            productId: item.productId,
+            productName: item.productName,
+            reservedQuantity: 0,
+            shelfLife,
+            status: 'active',
+            supplierId: supplyOrder.supplierId,
+            supplierName: supplyOrder.supplierName,
+          };
+
+          transaction.set(
+            doc(collection(db, collections.inventory))
+              .withConverter(getCollectionConverter<InventoryEntry>()),
+            inventoryEntry,
+          );
+        }
 
         transaction.update(supplyOrderRef, {
-          itemList: supplyOrder.itemList.map((item, index) =>
-            index === itemIndex ? { ...item, isAddedToInventory: true } : item,
-          ),
+          itemList: supplyOrder.itemList.map(item => ({ ...item, isAddedToInventory: true })),
         });
       });
 
@@ -224,7 +223,7 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
       refreshPage();
     } catch (error) {
       setActionMessage({
-        message: `Couldn't add ${productName} to the inventory: ${
+        message: `Couldn't add purchase no. ${purchaseNumber} to the inventory: ${
           error instanceof Error ? error.message : 'Something went wrong.'
         }`,
         type: 'error',
@@ -336,6 +335,7 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
           <th className={adminCommon.tableButtonHeading}>Item list</th>
           <th>Total</th>
           <th className={adminCommon.tableButtonHeading}>Print batch numbers</th>
+          <th className={adminCommon.tableButtonHeading}>Add to inventory</th>
           <th className={adminCommon.tableButtonHeading}>Go to Yield</th>
         </tr>
       </thead>
@@ -350,6 +350,14 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
           // Only non-pre-cut orders go through Yield. Butchered orders stay
           // enabled so their yield entry can still be viewed.
           const isYieldDisabled = hasUnconfirmedItems || supplyOrder.isPreCut;
+
+          // Only pre-cut orders go straight to the inventory, and only once.
+          // Items with errors can't be confirmed, so hasUnconfirmedItems also
+          // covers errors.
+          const isAddDisabled =
+            hasUnconfirmedItems ||
+            !supplyOrder.isPreCut ||
+            supplyOrder.itemList.some(item => item.isAddedToInventory);
 
           return (
             <Fragment key={supplyOrder.docId}>
@@ -385,6 +393,23 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
                 <td className={adminCommon.tableButtonCell}>
                   <button
                     className={classNames(
+                      isAddDisabled ?
+                        adminCommon.tableButtonOutlinedDisabled :
+                        adminCommon.tableButtonOutlined,
+                    )}
+                    disabled={isAddDisabled}
+                    onClick={event => {
+                      event.preventDefault();
+
+                      addOrderToInventory(supplyOrder.docId, supplyOrder.purchaseNumber);
+                    }}
+                  >
+                    <BiSolidCylinder />
+                  </button>
+                </td>
+                <td className={adminCommon.tableButtonCell}>
+                  <button
+                    className={classNames(
                       isYieldDisabled ?
                         adminCommon.tableButtonDisabled :
                         adminCommon.tableButtonNormal,
@@ -404,7 +429,7 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
               {/* Subtable (item list) */}
               {isExpanded &&
                 <tr>
-                  <td colSpan={8}>
+                  <td colSpan={9}>
                     <div className={adminCommon.subtableContainer}>
                       <table>
                         <thead>
@@ -414,20 +439,11 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
                             <th>Price cost</th>
                             <th>Total</th>
                             <th>Confirm</th>
-                            <th>Add to inventory</th>
                             <th>Flag error</th>
                           </tr>
                         </thead>
                         <tbody>
                           {supplyOrder.itemList.map((item, index) => {
-                            // Only pre-cut items go straight to the inventory,
-                            // and only once they're confirmed and error-free
-                            const isAddDisabled =
-                              hasUnconfirmedItems ||
-                              !supplyOrder.isPreCut ||
-                              !!item.error ||
-                              item.isAddedToInventory;
-
                             // An item can hold one error at a time, and an item
                             // confirmed as correct can't be flagged
                             const isFlagDisabled =
@@ -460,23 +476,6 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
                                   }}
                                 >
                                   <BiCheck />
-                                </button>
-                              </td>
-                              <td className={adminCommon.tableButtonCell}>
-                                <button
-                                  className={classNames(
-                                    isAddDisabled ?
-                                      adminCommon.tableButtonOutlinedDisabled :
-                                      adminCommon.tableButtonOutlined,
-                                  )}
-                                  disabled={isAddDisabled}
-                                  onClick={event => {
-                                    event.preventDefault();
-
-                                    addItemToInventory(supplyOrder.docId, index, item.productName);
-                                  }}
-                                >
-                                  <BiSolidCylinder />
                                 </button>
                               </td>
                               <td className={adminCommon.tableButtonCell}>
