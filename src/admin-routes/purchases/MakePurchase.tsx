@@ -3,7 +3,7 @@ import type { Purchase, PurchaseData } from 'shared/interfaces/firestore-collect
 import classNames from 'classnames';
 import { doc, updateDoc } from 'firebase/firestore';
 import { Fragment, useContext, useState } from 'react';
-import { BiCheck, BiChevronDown, BiChevronUp, BiError, BiSolidEdit, BiSolidTagX } from 'react-icons/bi';
+import { BiCheck, BiCheckDouble, BiChevronDown, BiChevronUp, BiError, BiSolidEdit, BiSolidTagX } from 'react-icons/bi';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 import type { FilterConfig } from '../../interfaces/FilterConfig';
@@ -198,36 +198,43 @@ function PurchasesTable({
                     </td>
                     <td>PHP {purchase.total}</td>
                     <td className={adminCommon.tableButtonCell}>
-                      <button
-                        className={classNames(
-                          isConfirmDisabled
-                            ? adminCommon.tableButtonOutlinedDisabled
-                            : adminCommon.tableButtonOutlined,
-                        )}
-                        disabled={isConfirmDisabled}
-                        onClick={async event => {
-                          event.preventDefault();
+                      {purchase.isConfirmed ? (
+                        // Done actions are shown as a status, not a button
+                        <span className={adminCommon.tableStatusDone}>
+                          <BiCheckDouble />
+                        </span>
+                      ) : (
+                        <button
+                          className={classNames(
+                            isConfirmDisabled ?
+                              adminCommon.tableButtonOutlinedDisabled :
+                              adminCommon.tableButtonOutlined,
+                          )}
+                          disabled={isConfirmDisabled}
+                          onClick={async event => {
+                            event.preventDefault();
 
-                          try {
-                            await updateDoc(
-                              doc(db, collections.purchases, purchase.docId),
-                              { isConfirmed: true },
-                            );
+                            try {
+                              await updateDoc(
+                                doc(db, collections.purchases, purchase.docId),
+                                { isConfirmed: true },
+                              );
 
-                            setActionMessage({ message: '', type: '' });
-                            refreshPage();
-                          } catch (error) {
-                            setActionMessage({
-                              message: `Couldn't confirm purchase no. ${purchase.purchaseNumber}: ${
-                                error instanceof Error ? error.message : 'Something went wrong.'
-                              }`,
-                              type: 'error',
-                            });
-                          }
-                        }}
-                      >
-                        <BiCheck />
-                      </button>
+                              setActionMessage({ message: '', type: '' });
+                              refreshPage();
+                            } catch (error) {
+                              setActionMessage({
+                                message: `Couldn't confirm purchase no. ${purchase.purchaseNumber}: ${
+                                  error instanceof Error ? error.message : 'Something went wrong.'
+                                }`,
+                                type: 'error',
+                              });
+                            }
+                          }}
+                        >
+                          <BiCheck />
+                        </button>
+                      )}
                     </td>
                     {showErrorsColumn &&
                       <td className={adminCommon.tableButtonCell}>

@@ -3,7 +3,7 @@ import type { InventoryEntry, Product, SupplyOrder, SupplyOrderData, YieldEntry 
 import classNames from 'classnames';
 import { collection, doc, runTransaction, Timestamp } from 'firebase/firestore';
 import { Fragment, useContext, useState } from 'react';
-import { BiCheck, BiChevronDown, BiChevronRight, BiChevronUp, BiError, BiSolidBarcode, BiSolidCylinder } from 'react-icons/bi';
+import { BiCheck, BiCheckDouble, BiChevronDown, BiChevronRight, BiChevronUp, BiError, BiSolidBarcode, BiSolidCylinder } from 'react-icons/bi';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 import type { FilterConfig } from '../../interfaces/FilterConfig';
@@ -354,10 +354,11 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
           // Only pre-cut orders go straight to the inventory, and only once.
           // Items with errors can't be confirmed, so hasUnconfirmedItems also
           // covers errors.
+          const isAddedToInventory = supplyOrder.itemList.some(item => item.isAddedToInventory);
           const isAddDisabled =
             hasUnconfirmedItems ||
             !supplyOrder.isPreCut ||
-            supplyOrder.itemList.some(item => item.isAddedToInventory);
+            isAddedToInventory;
 
           return (
             <Fragment key={supplyOrder.docId}>
@@ -391,21 +392,28 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
                   </button>
                 </td>
                 <td className={adminCommon.tableButtonCell}>
-                  <button
-                    className={classNames(
-                      isAddDisabled ?
-                        adminCommon.tableButtonOutlinedDisabled :
-                        adminCommon.tableButtonOutlined,
-                    )}
-                    disabled={isAddDisabled}
-                    onClick={event => {
-                      event.preventDefault();
+                  {isAddedToInventory ? (
+                    // Done actions are shown as a status, not a button
+                    <span className={adminCommon.tableStatusDone}>
+                      <BiSolidCylinder />
+                    </span>
+                  ) : (
+                    <button
+                      className={classNames(
+                        isAddDisabled ?
+                          adminCommon.tableButtonOutlinedDisabled :
+                          adminCommon.tableButtonOutlined,
+                      )}
+                      disabled={isAddDisabled}
+                      onClick={event => {
+                        event.preventDefault();
 
-                      addOrderToInventory(supplyOrder.docId, supplyOrder.purchaseNumber);
-                    }}
-                  >
-                    <BiSolidCylinder />
-                  </button>
+                        addOrderToInventory(supplyOrder.docId, supplyOrder.purchaseNumber);
+                      }}
+                    >
+                      <BiSolidCylinder />
+                    </button>
+                  )}
                 </td>
                 <td className={adminCommon.tableButtonCell}>
                   <button
@@ -462,21 +470,28 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
                               <td>PHP {item.priceCost}</td>
                               <td>PHP {item.total}</td>
                               <td className={adminCommon.tableButtonCell}>
-                                <button
-                                  className={classNames(
-                                    isConfirmItemDisabled ?
-                                      adminCommon.tableButtonOutlinedDisabled :
-                                      adminCommon.tableButtonOutlined,
-                                  )}
-                                  disabled={isConfirmItemDisabled}
-                                  onClick={event => {
-                                    event.preventDefault();
+                                {item.isConfirmed ? (
+                                  // Done actions are shown as a status, not a button
+                                  <span className={adminCommon.tableStatusDone}>
+                                    <BiCheckDouble />
+                                  </span>
+                                ) : (
+                                  <button
+                                    className={classNames(
+                                      isConfirmItemDisabled ?
+                                        adminCommon.tableButtonOutlinedDisabled :
+                                        adminCommon.tableButtonOutlined,
+                                    )}
+                                    disabled={isConfirmItemDisabled}
+                                    onClick={event => {
+                                      event.preventDefault();
 
-                                    confirmItem(supplyOrder.docId, index, item.productName);
-                                  }}
-                                >
-                                  <BiCheck />
-                                </button>
+                                      confirmItem(supplyOrder.docId, index, item.productName);
+                                    }}
+                                  >
+                                    <BiCheck />
+                                  </button>
+                                )}
                               </td>
                               <td className={adminCommon.tableButtonCell}>
                                 <button

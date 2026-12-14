@@ -137,6 +137,19 @@
         @include mixins.button-outlined($color: colors.$danger);
     }
 
+    // A green icon shown in place of an action's button once the action is
+    // done (ex. confirmed, added to the inventory). It has no border so it
+    // reads as a status instead of a button, but keeps the button's size so
+    // columns stay aligned.
+    .tableStatusDone {
+        @include mixins.button-ghost($color: colors.$success);
+
+        &:hover {
+            background-color: unset;
+            cursor: default;
+        }
+    }
+
     .tableButtonOutlinedDisabled {
         @include mixins.button-outlined($color: colors.$button-disabled);
 

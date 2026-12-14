@@ -248,21 +248,28 @@ function YieldTable({ tabCursor, yieldEntriesData }: YieldTableProps) {
                   </button>
                 </td>
                 <td className={adminCommon.tableButtonCell}>
-                  <button
-                    className={classNames(
-                      isAddDisabled ?
-                        adminCommon.tableButtonOutlinedDisabled :
-                        adminCommon.tableButtonOutlined,
-                    )}
-                    disabled={isAddDisabled}
-                    onClick={event => {
-                      event.preventDefault();
+                  {yieldEntry.isAddedToInventory ? (
+                    // Done actions are shown as a status, not a button
+                    <span className={adminCommon.tableStatusDone}>
+                      <BiSolidCylinder />
+                    </span>
+                  ) : (
+                    <button
+                      className={classNames(
+                        isAddDisabled ?
+                          adminCommon.tableButtonOutlinedDisabled :
+                          adminCommon.tableButtonOutlined,
+                      )}
+                      disabled={isAddDisabled}
+                      onClick={event => {
+                        event.preventDefault();
 
-                      addYieldToInventory(yieldEntry.docId, yieldEntry.purchaseNumber);
-                    }}
-                  >
-                    <BiSolidCylinder />
-                  </button>
+                        addYieldToInventory(yieldEntry.docId, yieldEntry.purchaseNumber);
+                      }}
+                    >
+                      <BiSolidCylinder />
+                    </button>
+                  )}
                 </td>
                 <td className={adminCommon.tableButtonCell}>
                   <button
