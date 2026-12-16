@@ -13,6 +13,10 @@ export interface Order extends FirestoreDocument {
 
   isReservation: boolean;
 
+  // One entry per product and inventory batch. When one batch can't cover
+  // a product, placeOrder splits it across several, so a product can appear
+  // more than once. Reports should group entries by productId and sum their
+  // quantities and amounts, not count entries.
   itemList: {
     // Batch number of inventory entry alloted by the system
     batchNumber: string;

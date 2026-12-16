@@ -25,6 +25,10 @@ export {
 } from './handlePurchaseCreated';
 
 export {
+  placeOrder,
+} from './placeOrder';
+
+export {
   recordTransactionToLedger,
 } from './recordTransactionToLedger';
 
@@ -38,9 +42,10 @@ export {
 
 export const writeEmployeeFilterFieldOptions = getWriteFilterFieldOptions(collections.employees, ['role.name']);
 export const writeLedgerFilterFieldOptions = getWriteFilterFieldOptions(collections.ledger, ['account', 'transactionType']);
-export const writeOrderFilterFieldOptions = getWriteFilterFieldOptions(collections.orders, ['reservationInfo.isToBeDelivered', 'status']);
+export const writeOrderFilterFieldOptions = getWriteFilterFieldOptions(collections.orders, ['paymentMethod', 'paymentStatus', 'status']);
 export const writeLedgerPurchaseFilterFieldOptions = getWriteFilterFieldOptions(collections.ledgerPurchases, ['supplierName']);
 export const writePurchaseFilterFieldOptions = getWriteFilterFieldOptions(collections.purchases, ['supplierName']);
 export const writeSupplyOrderFilterFieldOptions = getWriteFilterFieldOptions(collections.supplyOrders, ['supplierName']);
 export const writeRoleFilterFieldOptions = getWriteFilterFieldOptions(collections.roles, ['name']);
+export const writeYieldFilterFieldOptions = getWriteFilterFieldOptions(collections.yield, ['supplierName']);
 
