@@ -36,6 +36,21 @@ export interface Order extends FirestoreDocument {
     totalRevenue: number;
   }[];
 
+  // How the customer pays. Unset only on a reservation the customer hasn't
+  // committed to yet. Setting it is how they follow through.
+  //
+  // 'cash': Paid in cash on delivery
+  //
+  // 'cashless': Paid online through a payment provider
+  paymentMethod?: 'cash' | 'cashless';
+
+  // 'Paid': Customer has fully paid for the order
+  //
+  // 'Refunded': Payment has been returned to the customer
+  //
+  // 'Unpaid': No payment has been received yet
+  paymentStatus: 'Paid' | 'Refunded' | 'Unpaid';
+
   // 'Cancelled': Order has been cancelled
   //
   // 'Confirmed': Business has confirmed the order and it is set to be sent
@@ -44,14 +59,12 @@ export interface Order extends FirestoreDocument {
   //
   // 'Out for delivery': Ordered product is in transit
   //
-  // 'Paid': Customer has fully payed for the order
-  //
   // 'Received': Client has received their order
   //
-  // 'Reserved': The order is a reservation. Will be set to "Paid" when
-  // the customer follows through and pays for the order.
-  status: 'Cancelled' | 'Confirmed' | 'New' | 'Out for delivery' | 'Paid' |
-    'Received' | 'Reserved';
+  // 'Reserved': The order is a reservation. Will be set to "Confirmed" once
+  // the customer follows through by choosing a payment method.
+  status: 'Cancelled' | 'Confirmed' | 'New' | 'Out for delivery' | 'Received' |
+    'Reserved';
 
   // Total profit from adding up all profit fields in itemList
   totalProfit: number;

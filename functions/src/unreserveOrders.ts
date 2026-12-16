@@ -10,7 +10,7 @@ export const unreserveOrders = onSchedule({ schedule: 'every day 04:00', timeZon
   dateToday.setHours(0, 0, 0, 0);
 
   const ordersDocs = (await db.collection(collections.orders)
-    .where('reservationInfo.unreserveAt', '>=', Timestamp.fromDate(dateToday))
+    .where('unreserveAt', '>=', Timestamp.fromDate(dateToday))
     .where('status', '!=', 'Cancelled')
     .where('status', '!=', 'Received')
     .get()).docs as QueryDocumentSnapshot<Order>[];

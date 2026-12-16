@@ -19,14 +19,16 @@ export const handleOrderWrites = onDocumentWritten(`${collections.orders}/{order
     const beforeData = before.data()! as Order;
     const afterData = after.data()! as Order;
 
-    if (afterData.status === 'Confirmed' && beforeData.status !== 'Confirmed') {
-      recordConfirmedOrderToLedger(afterData);
+    // A sale is only recorded once the money is in: on delivery for cash
+    // orders, or when the payment provider reports it for cashless orders
+    if (afterData.paymentStatus === 'Paid' && beforeData.paymentStatus !== 'Paid') {
+      recordPaidOrderToLedger(afterData);
     }
   }
 });
 
-async function recordConfirmedOrderToLedger(confirmedOrder: Order) {
-  const itemList: LedgerSale['itemList'] = confirmedOrder.itemList.map(item => {
+async function recordPaidOrderToLedger(paidOrder: Order) {
+  const itemList: LedgerSale['itemList'] = paidOrder.itemList.map(item => {
     return {
       priceCost: item.priceCost,
       priceSold: item.priceSold,
@@ -42,20 +44,20 @@ async function recordConfirmedOrderToLedger(confirmedOrder: Order) {
   recordTransaction({
     credit: {
       account: 'Sales Revenue',
-      value: confirmedOrder.totalRevenue,
+      value: paidOrder.totalRevenue,
     },
     debit: {
       account: 'Cash',
-      value: confirmedOrder.totalRevenue,
+      value: paidOrder.totalRevenue,
     },
     sale: {
       createdAt: Timestamp.now(),
-      customerId: confirmedOrder.customerId,
-      customerName: confirmedOrder.customerName,
-      customerNameString: confirmedOrder.customerNameString,
+      customerId: paidOrder.customerId,
+      customerName: paidOrder.customerName,
+      customerNameString: paidOrder.customerNameString,
       itemList: itemList,
-      totalProfit: confirmedOrder.totalProfit,
-      totalRevenue: confirmedOrder.totalRevenue,
+      totalProfit: paidOrder.totalProfit,
+      totalRevenue: paidOrder.totalRevenue,
       transactionId: 0,
     },
   });
