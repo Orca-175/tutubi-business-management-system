@@ -1,4 +1,4 @@
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, updateDoc } from 'firebase/firestore';
 import { useContext, useState } from 'react';
 
 import type { FormMessage } from '../../interfaces/FormMessage';
@@ -7,6 +7,7 @@ import type { Data, InputFormProps } from './DataFormProps';
 import { TabledPageContext } from '../../context/TabledPageContext';
 import { db } from '../../firebase/firebase';
 import { cloneFirestoreData } from '../../utils/helpers/cloneFirestoreData';
+import { isFirestoreValueEqual } from '../../utils/helpers/isFirestoreValueEqual';
 import { DataForm } from './DataForm';
 
 interface Props<T> extends InputFormProps<T> {
@@ -40,10 +41,20 @@ export function EditDataForm<T>(props: Props<T>) {
             }
           }
 
-          const newData = cloneFirestoreData(data);
-          delete newData.docId;
+          const changedData = Object.fromEntries(
+            Object.entries(cloneFirestoreData(data))
+              .filter(([key, value]) => (
+                key !== 'docId' &&
+                !isFirestoreValueEqual(value, initialData[key as keyof Data<T>])
+              )),
+          );
 
-          await setDoc(doc(db, collectionString, data.docId), newData);
+          if (Object.keys(changedData).length === 0) {
+            setFormMessage({ message: 'No changes to save.', type: 'error' });
+            return;
+          }
+
+          await updateDoc(doc(db, collectionString, data.docId), changedData);
           setFormMessage({ message: 'Data edited successfully!', type: 'success'});
           refreshPage();
         } catch (error) {
