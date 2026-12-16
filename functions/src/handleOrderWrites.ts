@@ -181,15 +181,13 @@ async function writeBatchInfoFromOrder(before: DocumentSnapshot, after: Document
         }
 
         if (afterData.status === 'Cancelled') {
-          if (beforeData.status === 'Confirmed') {
+          if (beforeData.status !== 'Reserved') {
             await db.collection(collections.inventory)
               .doc(item.inventoryEntryId)
               .update({
                 outgoingQuantity: inventoryEntryData.outgoingQuantity - item.quantity,
               } satisfies Partial<InventoryEntry>);
-          }
-
-          if (beforeData.status === 'Reserved') {
+          } else {
             await db.collection(collections.inventory)
               .doc(item.inventoryEntryId)
               .update({
