@@ -1,6 +1,7 @@
 import { FieldValue, getFirestore, QueryDocumentSnapshot, Timestamp } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/https';
 import { fullNameToString } from 'shared/helpers';
+import { Shortage } from 'shared/interfaces';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 import { Client, InventoryEntry, Order, Product } from 'shared/interfaces/firestore-collections';
 
@@ -14,8 +15,10 @@ const QUANTITY_STEP_KG = 0.5;
 // Days a reservation is held before unreserveOrders cancels it
 const UNRESERVE_DAYS = 5;
 
-// Batches with this many days or fewer left before expiring aren't sold
-const EXPIRY_CUTOFF_DAYS = 3;
+// Batches with this many days or fewer left before expiring aren't sold, which
+// leaves time to deliver the order and for the customer to use it. Counted
+// from the end of the hold for reservations.
+const EXPIRY_CUTOFF_DAYS = 7;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -34,13 +37,6 @@ interface Arguments {
   // Required for regular orders. Reservations choose one later, when the
   // customer follows through.
   paymentMethod?: Order['paymentMethod'];
-}
-
-interface Shortage {
-  available: number;
-  productId: string;
-  productName: string;
-  requested: number;
 }
 
 // Places an order with its prices worked out and its stock allocated here,
@@ -86,7 +82,13 @@ export const placeOrder = onCall<Arguments>(async request => {
     const client = clientSnap.data() as Client;
 
     const now = Timestamp.now();
-    const cutoff = Timestamp.fromMillis(now.toMillis() + EXPIRY_CUTOFF_DAYS * DAY_MS);
+
+    const orderCutoff = Timestamp.fromMillis(now.toMillis() + EXPIRY_CUTOFF_DAYS * DAY_MS);
+
+    // A reservation may only be followed through on its last day, so its
+    // batches need to last through the hold as well
+    const reservationCutoff = Timestamp.fromMillis(orderCutoff.toMillis() + UNRESERVE_DAYS * DAY_MS);
+    const cutoff = isReservation ? reservationCutoff : orderCutoff;
 
     // Transactions require every read to happen before any write
     const productEntries = await Promise.all([...requestedQuantities].map(async ([productId, quantity]) => {
@@ -95,7 +97,7 @@ export const placeOrder = onCall<Arguments>(async request => {
         transaction.get(db.collection(collections.inventory)
           .where('productId', '==', productId)
           .where('status', '==', 'active')
-          .where('expiresAt', '>', cutoff)
+          .where('expiresAt', '>', orderCutoff)
           .orderBy('expiresAt', 'asc')),
       ]);
 
@@ -103,8 +105,15 @@ export const placeOrder = onCall<Arguments>(async request => {
         throw new HttpsError('not-found', `Product ${productId} not found.`);
       }
 
+      // Includes batches too old for a reservation, so a shortage can tell the
+      // customer how much they could order instead
+      const orderableBatchSnaps = batchesSnap.docs as QueryDocumentSnapshot<InventoryEntry>[];
+
       return {
-        batchSnaps: batchesSnap.docs as QueryDocumentSnapshot<InventoryEntry>[],
+        batchSnaps: orderableBatchSnaps.filter(snap => (
+          snap.data().expiresAt.toMillis() > cutoff.toMillis()
+        )),
+        orderableBatchSnaps,
         product: productSnap.data() as Product,
         productId,
         quantity,
@@ -117,7 +126,7 @@ export const placeOrder = onCall<Arguments>(async request => {
     // Quantity changes to write to each batch
     const batchChanges = new Map<string, number>();
 
-    for (const { batchSnaps, product, productId, quantity } of productEntries) {
+    for (const { batchSnaps, orderableBatchSnaps, product, productId, quantity } of productEntries) {
       let remaining = quantity;
 
       for (const batchSnap of batchSnaps) {
@@ -126,7 +135,7 @@ export const placeOrder = onCall<Arguments>(async request => {
         }
 
         const batch = batchSnap.data();
-        const available = roundKg(batch.currentQuantity - batch.outgoingQuantity - batch.reservedQuantity);
+        const available = getAvailableKg(batch);
 
         if (available <= 0) {
           continue;
@@ -156,7 +165,8 @@ export const placeOrder = onCall<Arguments>(async request => {
 
       if (remaining > 0) {
         shortages.push({
-          available: roundKg(quantity - remaining),
+          available: getOrderableKg(batchSnaps),
+          availableToOrder: getOrderableKg(orderableBatchSnaps),
           productId,
           productName: product.name,
           requested: quantity,
@@ -211,6 +221,22 @@ export const placeOrder = onCall<Arguments>(async request => {
 
   return { orderId: orderRef.id };
 });
+
+// Quantity of a batch that no other order has claimed
+function getAvailableKg(batch: InventoryEntry) {
+  return roundKg(batch.currentQuantity - batch.outgoingQuantity - batch.reservedQuantity);
+}
+
+// Total available quantity of the batches, rounded down to a quantity that
+// can be ordered
+function getOrderableKg(batchSnaps: QueryDocumentSnapshot<InventoryEntry>[]) {
+  const total = roundKg(batchSnaps.reduce(
+    (sum, snap) => sum + Math.max(0, getAvailableKg(snap.data())),
+    0,
+  ));
+
+  return Math.floor(total / QUANTITY_STEP_KG) * QUANTITY_STEP_KG;
+}
 
 // Rounds to the gram, so splitting quantities doesn't leave floating point
 // remainders like 0.30000000000000004
