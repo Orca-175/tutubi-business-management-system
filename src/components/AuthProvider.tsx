@@ -27,7 +27,7 @@ export function AuthProvider() {
       }
 
       const getAdminUserClaims = async (user: User) => {
-        type AdminUserClaims = { admin: boolean; isSuperuser: boolean; };
+        type AdminUserClaims = { admin?: boolean; isSuperuser?: boolean; };
 
         return (await getIdTokenResult(user, true)).claims as AdminUserClaims;
       };
@@ -40,6 +40,16 @@ export function AuthProvider() {
         return;
       }
       setIsSuperuser(false);
+
+      // Customers don't have an employee doc and aren't allowed to read the
+      // collection, so there's nothing else to load
+      if (!adminUserClaims.admin) {
+        setEmployeeData(undefined);
+        setRoleData(undefined);
+        setIsLoading(false);
+
+        return;
+      }
 
       const employeeDocSnap = await getDoc(
         doc(db, collections.employees, user.uid)

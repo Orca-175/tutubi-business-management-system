@@ -23,12 +23,13 @@ export function AdminRequired() {
     return null;
   } else if (!user) {
     return <Navigate to={'/admin/login'} />;
+  } else if (!tokenResult) { // Claims are still loading
+    return null;
+  } else if (!tokenResult.claims.admin) {
+    // TODO: Make access forbidden page to replace redirect
+    return <Navigate to={'/'} />;
   } else {
-    if (tokenResult?.claims.admin === false) {
-      // TODO: Make access forbidden page to replace redirect
-      return <Navigate to={'/'} />;
-    } else {
-      return <Outlet />;
-    }
+    return <Outlet />;
   }
 }
+
