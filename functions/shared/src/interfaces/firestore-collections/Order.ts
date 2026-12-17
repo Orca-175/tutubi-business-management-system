@@ -63,7 +63,8 @@ export interface Order extends FirestoreDocument {
   //
   // 'Out for delivery': Ordered product is in transit
   //
-  // 'Received': Client has received their order
+  // 'Received': Client has received their order. Set by the business once the
+  // delivery is made.
   //
   // 'Reserved': The order is a reservation. Will be set to "Confirmed" once
   // the customer follows through by choosing a payment method.
