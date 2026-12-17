@@ -1,4 +1,4 @@
-import { onCall } from 'firebase-functions/https';
+import { HttpsError, onCall } from 'firebase-functions/https';
 import { LedgerPurchase, LedgerSale } from 'shared/interfaces/firestore-collections';
 
 import { recordTransaction } from './helpers/recordTransaction';
@@ -23,6 +23,14 @@ interface Arguments {
 //
 // A callable wrapper for recordTransaction()
 export const recordTransactionToLedger = onCall<Arguments>(async request => {
-  recordTransaction(request.data);
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'You must be logged in to perform this operation.');
+  }
+
+  if (request.auth.token.admin !== true) {
+    throw new HttpsError('permission-denied', 'You do not have permission to perform this operation.');
+  }
+
+  await recordTransaction(request.data);
 });
 
