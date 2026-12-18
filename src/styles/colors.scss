@@ -19,11 +19,31 @@ $red-300: #ff6262;
 
 $yellow-500: #ffff5f;
 
+$brown-50: #fffaf8;
+$brown-900: #5E3300;
+
+$moss-200: #c2c1a1;
+$moss-600: #767934;
+$moss-900: #575E00;
+
 // Semantic tokens
+
+// Admin colors
 $primary: $purple-500;
 $primary-background: $purple-800;
 $primary-border: $purple-50;
 
+// Client colors
+$client-primary: $moss-900;
+$client-primary-border: $moss-600;
+
+$client-secondary: $brown-900;
+
+$client-background: $brown-50;
+
+$client-tertiary-text: $moss-200;
+
+// Common
 $primary-text: $neutral-900;
 $secondary-text: $neutral-0;
 

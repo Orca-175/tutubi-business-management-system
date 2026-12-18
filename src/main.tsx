@@ -16,7 +16,11 @@ import { Orders } from './admin-routes/orders/Orders';
 import { Purchases } from './admin-routes/purchases/Purchases';
 import { AdminSettings } from './admin-routes/settings/AdminSettings';
 import { Staff } from './admin-routes/staff/Staff';
+import { Cart } from './client-routes/cart/Cart';
 import { Home } from './client-routes/home/Home';
+import { ClientLayout } from './client-routes/layout/ClientLayout';
+import { MyOrders } from './client-routes/my-orders/MyOrders';
+import { Profile } from './client-routes/profile/Profile';
 import { AuthProvider } from './components/AuthProvider';
 
   const router = createBrowserRouter([
@@ -67,8 +71,25 @@ import { AuthProvider } from './components/AuthProvider';
 
   // Client routes
   {
-    path: '/',
-    Component: Home,
+    Component: ClientLayout,
+    children: [
+      {
+        path: '/',
+        Component: Home,
+      },
+      {
+        path: '/my-orders',
+        Component: MyOrders,
+      },
+      {
+        path: '/cart',
+        Component: Cart,
+      },
+      {
+        path: '/profile',
+        Component: Profile,
+      },
+    ],
   },
 
   // Auth routes

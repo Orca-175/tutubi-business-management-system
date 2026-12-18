@@ -1,0 +1,86 @@
+@use '../../styles/colors.scss';
+@use '../../styles/mixins.scss';
+@use '../../styles/variables.scss';
+
+.adminLink {
+    margin-top: 1rem;
+}
+
+footer {
+    background-color: colors.$client-primary;
+    color: colors.$client-tertiary-text;
+    display: flex;
+    gap: 3rem;
+    padding: 1rem;
+}
+
+header {
+    color: colors.$client-secondary;
+    padding: .5rem;
+    text-align: center;
+}
+
+.headerBrand, .footerBrand {
+    font-family: serif;
+    font-size: 2rem;
+}
+
+.layoutDivider {
+    border-color: colors.$client-secondary;
+}
+
+nav {
+    > ul {
+        display: flex;
+        justify-content: center;
+        list-style: none;
+        padding: .5rem 0;
+    }
+}
+
+.navFooter {
+    border-left: 1px solid colors.$client-primary-border;
+    padding-left: 3rem;
+
+    a {
+        text-decoration: underline;
+
+        &:hover {
+            cursor: pointer;
+        }
+    }
+
+    > ul {
+        flex-direction: column;
+    }
+}
+
+.navHeader {
+    a {
+        @include mixins.button-filled($background-color: colors.$client-primary);
+    }
+
+    > ul {
+        > li {
+            align-items: center;
+            display: flex;
+        }
+
+        :not(:last-child)::after {
+            content: "|";
+            padding: 0 .5rem;
+        }
+    }
+}
+
+.root {
+    background-color: colors.$client-background;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+
+    .outlet {
+        flex: 1;
+    }
+}
+
