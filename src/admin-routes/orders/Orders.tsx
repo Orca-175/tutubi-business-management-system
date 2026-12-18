@@ -50,13 +50,18 @@ export function Orders() {
         type: 'text',
       },
       {
-        field: 'reservationInfo.isToBeDelivered',
-        label: 'To be delivered',
+        field: 'status',
+        label: 'Order status',
         type: 'select',
       },
       {
-        field: 'status',
-        label: 'Order status',
+        field: 'paymentMethod',
+        label: 'Payment method',
+        type: 'select',
+      },
+      {
+        field: 'paymentStatus',
+        label: 'Payment status',
         type: 'select',
       },
     ],
@@ -114,6 +119,17 @@ export function Orders() {
   );
 }
 
+// Cash is handed over when the order arrives, so it can only be recorded as
+// paid once the order has left the business. Cashless orders are marked paid
+// by the payment provider instead.
+function canCollectCash(order: Order) {
+  return (
+    order.paymentMethod === 'cash' &&
+    order.paymentStatus === 'Unpaid' &&
+    (order.status === 'Out for delivery' || order.status === 'Received')
+  );
+}
+
 function OrdersTable({
   isDeleteMode,
   ordersData,
@@ -141,6 +157,8 @@ function OrdersTable({
             <th>Total profit</th>
             <th>Address</th>
             <th>Status</th>
+            <th>Payment method</th>
+            <th>Payment status</th>
             <th className={adminCommon.tableButtonHeading}>More</th>
             {isDeleteMode ? (
               <th className={adminCommon.tableButtonHeading}>Delete</th>
@@ -152,7 +170,11 @@ function OrdersTable({
         <tbody>
           {ordersData.map(data => {
             const createdAt = data.createdAt.toDate().toLocaleDateString();
-            const reserveUntil = data.unreserveAt.toDate().toLocaleDateString();
+
+            // A received order can still be edited to record its cash, in case
+            // it wasn't recorded along with the delivery
+            const isEditDisabled = data.status === 'Cancelled' ||
+              (data.status === 'Received' && !canCollectCash(data));
 
             return (
               <>
@@ -164,6 +186,9 @@ function OrdersTable({
                   <td>PHP {data.totalProfit}</td>
                   <td>{addressToString(data.customerAddress)}</td>
                   <td>{data.status}</td>
+                  {/* Unset on reservations the customer hasn't committed to */}
+                  <td>{data.paymentMethod ? capitalize(data.paymentMethod) : '--'}</td>
+                  <td>{data.paymentStatus}</td>
                   <td className={adminCommon.tableButtonCell}>
                     <button
                       className={adminCommon.tableButtonNormal}
@@ -201,13 +226,13 @@ function OrdersTable({
                     <td className={adminCommon.tableButtonCell}>
                       <button
                         className={classNames(
-                          data.status === 'Cancelled' || data.status === 'Received' ? (
+                          isEditDisabled ? (
                             adminCommon.tableButtonDisabled
                           ) : (
                             adminCommon.tableButtonNormal
                           ),
                         )}
-                        disabled={data.status === 'Cancelled' || data.status === 'Received'}
+                        disabled={isEditDisabled}
                         onClick={event => {
                           event.preventDefault();
 
@@ -223,7 +248,7 @@ function OrdersTable({
                 {/* Subtable (reservation info) */}
                 {expanded.includes(data.docId) &&
                   <tr>
-                    <td colSpan={11}>
+                    <td colSpan={10}>
                       <div className={adminCommon.subtableContainer}>
                         <table>
                           <thead>
@@ -288,25 +313,61 @@ function OrdersTable({
           cleanupDataForDialogs={cleanupDataForDialogs}
           collectionString={collections.orders}
           formRef={editDataFormRef}
-          heading={'Set order status'}
+          heading={'Edit order'}
           initialData={originalData}
           inputsGroups={[
             [{
-              disabled: originalData.isReservation && originalData.status !== 'Paid',
+              // A received order is final
+              disabled: originalData.status === 'Received',
               field: 'status',
               label: 'Status',
-              optionDefault: {
+              // A received order shows its own status, since it isn't an option
+              optionDefault: originalData.status === 'Received' ? {
+                label: 'Received',
+                value: 'Received',
+              } : {
                 label: originalData.isReservation ? 'Reserved' : 'New',
                 value: originalData.isReservation ? 'Reserved' : 'New',
               },
               options: [
+                // A reservation can only move on once the customer has followed
+                // through by choosing a payment method. Until then, it can only
+                // be cancelled.
+                ...(originalData.isReservation && !originalData.paymentMethod ? [] : [
+                  {
+                    label: 'Confirmed',
+                    value: 'Confirmed',
+                  },
+                  {
+                    label: 'Out for delivery',
+                    value: 'Out for delivery',
+                  },
+                ]),
+                // An order can only arrive once it has been sent out
+                ...(originalData.status === 'Out for delivery' ? [{
+                  label: 'Received',
+                  value: 'Received',
+                }] : []),
                 {
-                  label: 'Confirmed',
-                  value: 'Confirmed',
+                  label: 'Cancelled',
+                  value: 'Cancelled',
                 },
+              ],
+              type: 'select',
+            }, {
+              // Only cash is recorded here. Once paid, the field is locked so
+              // the sale can't be recorded in the ledger twice.
+              disabled: !canCollectCash(originalData),
+              field: 'paymentStatus',
+              label: 'Payment status',
+              optionDefault: {
+                label: 'Unpaid',
+                value: 'Unpaid',
+              },
+              options: [
                 {
-                  label: 'Out for delivery',
-                  value: 'Out for delivery',
+                  label: 'Paid',
+                  value: 'Paid',
                 },
               ],
               type: 'select',
@@ -317,4 +378,3 @@ function OrdersTable({
     </>
   );
 }
-

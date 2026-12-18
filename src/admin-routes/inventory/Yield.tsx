@@ -6,6 +6,7 @@ import { Fragment, useContext, useState } from 'react';
 import { BiChevronDown, BiChevronUp, BiSolidCylinder, BiSolidEdit } from 'react-icons/bi';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
+import type { FilterConfig } from '../../interfaces/FilterConfig';
 import type { FormMessage } from '../../interfaces/FormMessage';
 
 import { TabledPage } from '../../components/TabledPage/TabledPage';
@@ -40,10 +41,28 @@ export function Yield({ tabCursor }: YieldProps) {
     'desc',
   );
 
+  const filterConfig: FilterConfig = {
+    normal: [
+      {
+        field: 'supplierName',
+        label: 'Supplier',
+        type: 'select',
+      },
+    ],
+    ranged: [
+      {
+        field: 'createdAt',
+        label: 'Created at',
+        type: 'date',
+      },
+    ],
+  };
+
   return (
     <TabledPageContext value={tabledPageValue}>
       <TabledPage
         collectionString={collections.yield}
+        filterConfig={filterConfig}
         setData={setYieldEntriesData}
         startAtDocId={tabCursor}
       >
@@ -202,7 +221,7 @@ function YieldTable({ tabCursor, yieldEntriesData }: YieldTableProps) {
           <th>Purchase no.</th>
           <th>Supplier</th>
           <th>Batch number</th>
-          <th>Recorded at</th>
+          <th>Created at</th>
           <th>Input</th>
           <th>Input total</th>
           <th>Waste</th>
