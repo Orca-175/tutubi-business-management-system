@@ -21,7 +21,7 @@ header {
 }
 
 .headerBrand, .footerBrand {
-    font-family: serif;
+    font-family: 'DM Serif Text';
     font-size: 2rem;
 }
 
@@ -56,6 +56,9 @@ nav {
 }
 
 .navHeader {
+    position: sticky;
+    top: 0;
+
     a {
         @include mixins.button-filled($background-color: colors.$client-primary);
     }
