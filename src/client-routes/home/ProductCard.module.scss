@@ -1,0 +1,62 @@
+@use 'sass:color';
+
+@use '../../styles/colors.scss';
+@use '../../styles/mixins.scss';
+@use '../../styles/variables.scss';
+
+.actions {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+
+    button {
+        @include mixins.button-filled($background-color: colors.$client-primary);
+    }
+
+    input {
+        width: 6rem;
+    }
+
+    label {
+        display: flex;
+        gap: 1rem;
+    }
+
+}
+
+.description {
+    font-size: .9rem;
+}
+
+.name {
+    font-size: 1.25rem;
+    font-weight: 500;
+}
+
+.price {
+    font-size: 1.5rem;
+    text-align: right;
+}
+
+.productCard {
+    display: flex;
+    border: 1px solid color.scale(colors.$client-secondary, $alpha:-70%);
+    border-radius: variables.$border-radius-large;
+    width: 40rem;
+}
+
+.productPicture {
+    border-top-left-radius: variables.$border-radius-large;
+    border-bottom-left-radius: variables.$border-radius-large;
+    border-right: 1px solid color.scale(colors.$client-secondary, $alpha:-70%);
+    object-fit: cover;
+    width: 12rem;
+}
+
+.productInfo {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding: 1rem;
+}
+
