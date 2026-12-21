@@ -1,20 +1,14 @@
 /// <reference types="node" />
 
-// Seeds the products collection in the emulators, with pictures uploaded to
-// the Storage emulator. Run with the emulators up:
-//
-//   npx tsx src/test/seedProducts.ts
+// Seeds the products collection, with pictures uploaded to Storage. Run
+// through seed.ts.
 //
 // Each product gets a fixed document ID, so running it again overwrites the
 // same documents instead of adding duplicates.
 //
 // Prices and shelf lives are placeholders. Shelf lives assume frozen storage.
-//
-// Products only: no inventory entries are created, so there are no inventory
-// summaries and every product has no stock yet.
 import type { Product } from 'shared/interfaces/firestore-collections';
 
-import { signInWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { readFile } from 'node:fs/promises';
@@ -22,14 +16,14 @@ import path from 'node:path';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 import { productConverter } from '../firebase/converters/collectionConverters';
-import { auth, db, storage } from '../firebase/firebase';
+import { db, storage } from '../firebase/firebase';
 
 type SeedProduct = Omit<Product, 'createdAt' | 'imageUrl'> & {
   docId: string;
   imageFile: string; // Relative to src/assets
 };
 
-const SEED_PRODUCTS: SeedProduct[] = [
+export const SEED_PRODUCTS: SeedProduct[] = [
   // Pork
   {
     category: 'Pork',
@@ -147,6 +141,23 @@ const SEED_PRODUCTS: SeedProduct[] = [
 
 const ASSETS_DIR = path.resolve(import.meta.dirname, '../assets');
 
+export async function seedProducts() {
+  for (const product of SEED_PRODUCTS) {
+    const imageUrl = await uploadProductImage(product);
+    const { docId, imageFile: _, ...productFields } = product;
+
+    await setDoc(
+      doc(db, collections.products, docId).withConverter(productConverter),
+      {
+        ...productFields,
+        createdAt: Timestamp.now(),
+        imageUrl,
+      },
+    );
+    console.log(`Seeded ${productFields.name}`);
+  }
+}
+
 // Reads the content type from the file's header, so an image with the wrong
 // extension is still uploaded with the right type.
 function getImageContentType(bytes: Uint8Array) {
@@ -167,25 +178,6 @@ function getImageContentType(bytes: Uint8Array) {
   throw new Error('Unrecognized image format');
 }
 
-async function seedProducts() {
-  await signInWithEmailAndPassword(auth, 'manager@email.com', 'managerPassword');
-
-  for (const product of SEED_PRODUCTS) {
-    const imageUrl = await uploadProductImage(product);
-    const { docId, imageFile: _, ...productFields } = product;
-
-    await setDoc(
-      doc(db, collections.products, docId).withConverter(productConverter),
-      {
-        ...productFields,
-        createdAt: Timestamp.now(),
-        imageUrl,
-      },
-    );
-    console.log(`Seeded ${productFields.name}`);
-  }
-}
-
 async function uploadProductImage(product: SeedProduct) {
   const bytes = new Uint8Array(await readFile(path.join(ASSETS_DIR, product.imageFile)));
   const imageRef = ref(storage, `products/${product.docId}`);
@@ -194,5 +186,3 @@ async function uploadProductImage(product: SeedProduct) {
   return getDownloadURL(imageRef);
 }
 
-await seedProducts();
-process.exit(0);
