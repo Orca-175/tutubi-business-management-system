@@ -9,7 +9,6 @@ export function ClientLayout() {
       <header>
         <div className={styles.headerBrand}>Barangka Meat Shop</div>
       </header>
-      <hr className={styles.layoutDivider} />
 
       <nav className={styles.navHeader}>
         <ul>

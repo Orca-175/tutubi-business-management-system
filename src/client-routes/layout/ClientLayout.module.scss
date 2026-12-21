@@ -8,6 +8,7 @@
 
 footer {
     background-color: colors.$client-primary;
+    border-top: 2px solid colors.$client-secondary;
     color: colors.$client-tertiary-text;
     display: flex;
     gap: 3rem;
@@ -34,7 +35,6 @@ nav {
         display: flex;
         justify-content: center;
         list-style: none;
-        padding: .5rem 0;
     }
 }
 
@@ -46,16 +46,22 @@ nav {
         text-decoration: underline;
 
         &:hover {
+            color: colors.$secondary-text;
             cursor: pointer;
         }
     }
 
-    > ul {
+    ul {
         flex-direction: column;
+        padding: 0;
     }
 }
 
 .navHeader {
+    background-color: colors.$client-primary;
+    border-bottom: 2px solid colors.$client-secondary;
+    color: colors.$secondary-text;
+    padding: .25rem 0;
     position: sticky;
     top: 0;
 
@@ -63,15 +69,12 @@ nav {
         @include mixins.button-filled($background-color: colors.$client-primary);
     }
 
-    > ul {
-        > li {
+    ul {
+        gap: 1rem;
+
+        li {
             align-items: center;
             display: flex;
-        }
-
-        :not(:last-child)::after {
-            content: "|";
-            padding: 0 .5rem;
         }
     }
 }
