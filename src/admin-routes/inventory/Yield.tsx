@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import { collection, doc, runTransaction, Timestamp } from 'firebase/firestore';
 import { Fragment, useContext, useState } from 'react';
 import { BiChevronDown, BiChevronUp, BiSolidCylinder, BiSolidEdit } from 'react-icons/bi';
+import { getExpiresAtMillis } from 'shared/helpers';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 import type { FilterConfig } from '../../interfaces/FilterConfig';
@@ -150,10 +151,8 @@ function YieldTable({ tabCursor, yieldEntriesData }: YieldTableProps) {
 
           const { shelfLife } = productSnap.data();
 
-          // Shelf life counts from when the stock is added to the inventory
-          const expiresAt = Timestamp.fromMillis(
-            createdAt.toMillis() + shelfLife * 24 * 60 * 60 * 1000,
-          );
+          // Shelf life counts from the day the stock is added to the inventory
+          const expiresAt = Timestamp.fromMillis(getExpiresAtMillis(createdAt.toMillis(), shelfLife));
 
           const inventoryEntry: InventoryEntry = {
             batchNumber: yieldEntry.batchNumber,

@@ -27,6 +27,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
+import { getExpiresAtMillis } from 'shared/helpers';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 import { addSupplyOrderToInventory } from '../firebase/callable-functions/addSupplyOrderToInventory';
@@ -142,7 +143,7 @@ async function backdateNearExpiryBatch(batchNumber: string) {
 
   for (const entrySnap of entrySnaps.docs) {
     const { productName, shelfLife } = entrySnap.data();
-    const expiresAt = Timestamp.fromMillis(Date.now() + NEAR_EXPIRY.daysLeft * DAY_MS);
+    const expiresAt = Timestamp.fromMillis(getExpiresAtMillis(Date.now(), NEAR_EXPIRY.daysLeft));
 
     // Only the dates change, so writeInventorySummaries leaves the summary as is
     await updateDoc(entrySnap.ref, {

@@ -2,6 +2,7 @@ import type { InventoryEntry, InventoryEntryData, Product, Supplier } from 'shar
 
 import { addDoc, collection, doc, getDoc, getDocs, Timestamp } from 'firebase/firestore';
 import { type RefObject, useContext, useEffect, useState } from 'react';
+import { getExpiresAtMillis } from 'shared/helpers';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 import type { InputsGroupsConfig } from '../../components/InputForms/DataFormProps';
@@ -74,7 +75,7 @@ export function AddInventoryDataForm({
           const supplierData = supplierDoc.exists && supplierDoc.data();
 
           const expiresAt = Timestamp.fromMillis(
-            (inventoryEntry.createdAt.toMillis() + (productData.shelfLife * 24 * 60 * 60 * 1000)),
+            getExpiresAtMillis(inventoryEntry.createdAt.toMillis(), productData.shelfLife),
           );
 
           await addDoc(

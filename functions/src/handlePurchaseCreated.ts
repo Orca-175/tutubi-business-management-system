@@ -1,11 +1,9 @@
 import { getFirestore } from 'firebase-admin/firestore';
 import { onDocumentCreated } from 'firebase-functions/firestore';
+import { BUSINESS_TIME_ZONE } from 'shared/helpers';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 const db = getFirestore();
-
-// Batch dates follow the business's local day, not UTC.
-const BUSINESS_TIME_ZONE = 'Asia/Manila';
 
 // Assigns the next sequential purchaseNumber and a batch number
 // (BATCH-YYYYMMDD-NNN) to a newly created purchase.

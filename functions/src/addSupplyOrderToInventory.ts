@@ -1,11 +1,10 @@
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/https';
+import { getExpiresAtMillis } from 'shared/helpers';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 import { InventoryEntry, Product, SupplyOrder } from 'shared/interfaces/firestore-collections';
 
 const db = getFirestore();
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface Arguments {
   supplyOrderId: string;
@@ -67,8 +66,8 @@ export const addSupplyOrderToInventory = onCall<Arguments>(async request => {
 
       const { shelfLife } = productSnap.data() as Product;
 
-      // Shelf life counts from when the stock is added to the inventory
-      const expiresAt = Timestamp.fromMillis(createdAt.toMillis() + shelfLife * DAY_MS);
+      // Shelf life counts from the day the stock is added to the inventory
+      const expiresAt = Timestamp.fromMillis(getExpiresAtMillis(createdAt.toMillis(), shelfLife));
 
       const inventoryEntry: InventoryEntry = {
         batchNumber: supplyOrder.batchNumber,
