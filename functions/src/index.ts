@@ -33,6 +33,10 @@ export {
 } from './placeOrder';
 
 export {
+  recalculateInventorySummaries,
+} from './recalculateInventorySummaries';
+
+export {
   recordTransactionToLedger,
 } from './recordTransactionToLedger';
 

@@ -4,3 +4,13 @@ export { BUSINESS_TIME_ZONE, getBusinessDayStartMillis, getExpiresAtMillis } fro
 
 export { fullNameToString } from './helpers/fullNameToString.js';
 
+export {
+  EXPIRY_CUTOFF_DAYS,
+  getAvailableKg,
+  getOrderableKg,
+  getOrderCutoffMillis,
+  getReservationCutoffMillis,
+  QUANTITY_STEP_KG,
+  roundKg,
+  UNRESERVE_DAYS,
+} from './helpers/orderableStock.js';
