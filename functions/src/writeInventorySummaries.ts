@@ -5,116 +5,87 @@ import { InventoryEntry, InventorySummary } from 'shared/interfaces/firestore-co
 
 const db = getFirestore();
 
+type SummaryQuantities = Pick<
+  InventorySummary,
+  'totalCurrentQuantity' | 'totalOutgoingQuantity' | 'totalReservedQuantity'
+>;
+
+const NO_QUANTITIES: SummaryQuantities = {
+  totalCurrentQuantity: 0,
+  totalOutgoingQuantity: 0,
+  totalReservedQuantity: 0,
+};
+
+// Keeps each product's inventory summary equal to the totals of its active
+// batches. Depleted, spoiled and discarded batches aren't counted, so a batch's
+// quantities leave the summary when it stops being active, and come back if
+// it's made active again.
+//
+// Every write is handled the same way: the summary changes by what the batch
+// counts for after the write minus what it counted for before. A batch that
+// doesn't exist counts for nothing.
 export const writeInventorySummaries = onDocumentWritten(
   `${collections.inventory}/{inventoryEntryId}`,
   async event => {
-    const before = event.data!.before;
-    const after = event.data!.after;
+    const before = event.data!.before.data() as InventoryEntry | undefined;
+    const after = event.data!.after.data() as InventoryEntry | undefined;
 
-    const isCreate = !before.exists && after.exists;
-    const isUpdate = before.exists && after.exists;
-    const isDelete = before.exists && !after.exists;
+    const entry = after ?? before;
 
-    const createdInventoryEntry = after.exists ? (
-      after.data() as InventoryEntry
-    ) : (
-      before.data() as InventoryEntry
-    );
-    const inventorySummaryRef = db.collection('inventorySummaries')
-        .doc(createdInventoryEntry.productId);
-
-    if (isCreate) {
-      // Get existing aggregate summary of inventory entry with productId
-      await db.runTransaction(async transaction => {
-        const inventorySummaryDoc = await transaction.get(inventorySummaryRef);
-
-        // If inventory summary for product does not exist (first time a particular
-        // product is added to inventory), create it
-        if (!inventorySummaryDoc.exists) {
-          const inventorySummary = {
-            createdAt: Timestamp.now(),
-            productName: createdInventoryEntry.productName,
-            totalCurrentQuantity: createdInventoryEntry.currentQuantity,
-            totalOutgoingQuantity: createdInventoryEntry.outgoingQuantity,
-            totalReservedQuantity: createdInventoryEntry.reservedQuantity,
-          } satisfies InventorySummary;
-
-          // Add values of newly created inventory entry to aggregate summary
-          transaction.create(inventorySummaryRef, inventorySummary);
-
-          return;
-        }
-
-        // Else, update existing inventorySummary
-        const inventorySummaryData = inventorySummaryDoc.data() as InventorySummary;
-
-        transaction.update(inventorySummaryRef, {
-          totalCurrentQuantity: inventorySummaryData.totalCurrentQuantity +
-            createdInventoryEntry.currentQuantity,
-        } satisfies Partial<InventorySummary>);
-      });
+    if (!entry) {
+      return;
     }
 
-    if (isUpdate) {
-      const inventoryEntryBefore = before.data() as InventoryEntry;
-      const inventoryEntryAfter = after.data() as InventoryEntry;
+    const countedBefore = getCountedQuantities(before);
+    const countedAfter = getCountedQuantities(after);
 
-      await db.runTransaction(async transaction => {
-        const inventorySummaryDoc = await transaction.get(inventorySummaryRef);
-        const inventorySummaryData = inventorySummaryDoc.data() as InventorySummary;
+    const diff: SummaryQuantities = {
+      totalCurrentQuantity: countedAfter.totalCurrentQuantity - countedBefore.totalCurrentQuantity,
+      totalOutgoingQuantity: countedAfter.totalOutgoingQuantity - countedBefore.totalOutgoingQuantity,
+      totalReservedQuantity: countedAfter.totalReservedQuantity - countedBefore.totalReservedQuantity,
+    };
 
-        const getNumberDiff = (firstNumber: number, secondNumber: number) => {
-          return secondNumber - firstNumber;
-        };
-
-        const currentQuantityDiff = getNumberDiff(
-          inventoryEntryBefore.currentQuantity,
-          inventoryEntryAfter.currentQuantity,
-        );
-
-        const outgoingQuantityDiff = getNumberDiff(
-          inventoryEntryBefore.outgoingQuantity,
-          inventoryEntryAfter.outgoingQuantity,
-        );
-
-        const reservedQuantityDiff = getNumberDiff(
-          inventoryEntryBefore.reservedQuantity,
-          inventoryEntryAfter.reservedQuantity,
-        );
-
-        // Update quantities
-        transaction.update(inventorySummaryRef, {
-          totalCurrentQuantity: 
-            inventorySummaryData.totalCurrentQuantity +
-            currentQuantityDiff,
-          totalOutgoingQuantity:
-            inventorySummaryData.totalOutgoingQuantity +
-            outgoingQuantityDiff,
-          totalReservedQuantity:
-            inventorySummaryData.totalReservedQuantity +
-            reservedQuantityDiff,
-        } satisfies Partial<InventorySummary>);
-      });
+    // e.g. a change to the dates, or an inactive batch being written
+    if (Object.values(diff).every(quantity => quantity === 0)) {
+      return;
     }
 
-    if (isDelete) {
-      const inventoryEntryBefore = before.data() as InventoryEntry;
+    const inventorySummaryRef = db.collection(collections.inventorySummaries).doc(entry.productId);
 
-      await db.runTransaction(async transaction => {
-        const inventorySummaryDoc = await transaction.get(inventorySummaryRef);
-        const inventorySummaryData = inventorySummaryDoc.data() as InventorySummary;
+    await db.runTransaction(async transaction => {
+      const inventorySummarySnap = await transaction.get(inventorySummaryRef);
 
-        // Update quantities
-        transaction.update(inventorySummaryRef, {
-          totalCurrentQuantity: inventorySummaryData.totalCurrentQuantity -
-            inventoryEntryBefore.currentQuantity,
-          totalOutgoingQuantity: inventorySummaryData.totalOutgoingQuantity -
-            inventoryEntryBefore.outgoingQuantity,
-          totalReservedQuantity: inventorySummaryData.totalReservedQuantity -
-            inventoryEntryBefore.reservedQuantity,
-        } satisfies Partial<InventorySummary>);
-      });
-    }
+      // The first time a product is counted, its summary is created
+      if (!inventorySummarySnap.exists) {
+        transaction.create(inventorySummaryRef, {
+          ...diff,
+          createdAt: Timestamp.now(),
+          productName: entry.productName,
+        } satisfies InventorySummary);
+
+        return;
+      }
+
+      const summary = inventorySummarySnap.data() as InventorySummary;
+
+      transaction.update(inventorySummaryRef, {
+        totalCurrentQuantity: summary.totalCurrentQuantity + diff.totalCurrentQuantity,
+        totalOutgoingQuantity: summary.totalOutgoingQuantity + diff.totalOutgoingQuantity,
+        totalReservedQuantity: summary.totalReservedQuantity + diff.totalReservedQuantity,
+      } satisfies SummaryQuantities);
+    });
   },
 );
 
+// What a batch adds to its product's summary
+function getCountedQuantities(entry: InventoryEntry | undefined): SummaryQuantities {
+  if (entry?.status !== 'active') {
+    return NO_QUANTITIES;
+  }
+
+  return {
+    totalCurrentQuantity: entry.currentQuantity,
+    totalOutgoingQuantity: entry.outgoingQuantity,
+    totalReservedQuantity: entry.reservedQuantity,
+  };
+}
