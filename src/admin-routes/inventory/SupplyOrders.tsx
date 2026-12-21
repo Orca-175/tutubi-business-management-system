@@ -1,7 +1,7 @@
-import type { InventoryEntry, Product, SupplyOrder, SupplyOrderData, YieldEntry } from 'shared/interfaces/firestore-collections';
+import type { SupplyOrder, SupplyOrderData, YieldEntry } from 'shared/interfaces/firestore-collections';
 
 import classNames from 'classnames';
-import { collection, doc, runTransaction, Timestamp } from 'firebase/firestore';
+import { doc, runTransaction, Timestamp } from 'firebase/firestore';
 import { Fragment, useContext, useState } from 'react';
 import { BiCheck, BiCheckDouble, BiChevronDown, BiChevronRight, BiChevronUp, BiError, BiSolidBarcode, BiSolidCylinder } from 'react-icons/bi';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
@@ -11,6 +11,7 @@ import type { FormMessage } from '../../interfaces/FormMessage';
 
 import { TabledPage } from '../../components/TabledPage/TabledPage';
 import { TabledPageContext } from '../../context/TabledPageContext';
+import { addSupplyOrderToInventory } from '../../firebase/callable-functions/addSupplyOrderToInventory';
 import { getCollectionConverter } from '../../firebase/converters/collectionConverter';
 import { db } from '../../firebase/firebase';
 import { useMutableTableData } from '../../hooks/useMutableTableData';
@@ -136,88 +137,11 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
     }
   };
 
-  // Creates an inventory entry for every item of a confirmed pre-cut supply
-  // order and marks the items as added, in one transaction so the order
-  // can't be added twice.
+  // The addSupplyOrderToInventory function creates the inventory entries and
+  // rechecks the order against the latest data, since the table may be stale
   const addOrderToInventory = async (supplyOrderDocId: string, purchaseNumber: number) => {
     try {
-      const supplyOrderRef = doc(db, collections.supplyOrders, supplyOrderDocId)
-        .withConverter(getCollectionConverter<SupplyOrder>());
-
-      await runTransaction(db, async transaction => {
-        const supplyOrderSnap = await transaction.get(supplyOrderRef);
-
-        if (!supplyOrderSnap.exists()) {
-          throw new Error('Supply order no longer exists.');
-        }
-
-        const supplyOrder = supplyOrderSnap.data();
-
-        // Recheck against the latest data, since the table may be stale
-        if (!supplyOrder.isPreCut) {
-          throw new Error('Non-pre-cut orders go through Yield first.');
-        }
-
-        // Items with errors can't be confirmed, so this also covers errors
-        if (supplyOrder.itemList.some(item => !item.isConfirmed)) {
-          throw new Error('Every item in the order must be confirmed first.');
-        }
-
-        if (supplyOrder.itemList.some(item => item.isAddedToInventory)) {
-          throw new Error('The order is already in the inventory.');
-        }
-
-        // Transactions require every read to happen before any write
-        const productSnaps = await Promise.all(supplyOrder.itemList.map(item =>
-          transaction.get(
-            doc(db, collections.products, item.productId)
-              .withConverter(getCollectionConverter<Product>()),
-          ),
-        ));
-
-        const createdAt = Timestamp.now();
-
-        for (const [index, item] of supplyOrder.itemList.entries()) {
-          const productSnap = productSnaps[index];
-
-          if (!productSnap.exists()) {
-            throw new Error(`${item.productName} no longer exists as a product.`);
-          }
-
-          const { shelfLife } = productSnap.data();
-
-          // Shelf life counts from when the stock is added to the inventory
-          const expiresAt = Timestamp.fromMillis(
-            createdAt.toMillis() + shelfLife * 24 * 60 * 60 * 1000,
-          );
-
-          const inventoryEntry: InventoryEntry = {
-            batchNumber: supplyOrder.batchNumber,
-            createdAt,
-            currentQuantity: item.quantity,
-            expiresAt,
-            outgoingQuantity: 0,
-            priceCost: item.priceCost,
-            productId: item.productId,
-            productName: item.productName,
-            reservedQuantity: 0,
-            shelfLife,
-            status: 'active',
-            supplierId: supplyOrder.supplierId,
-            supplierName: supplyOrder.supplierName,
-          };
-
-          transaction.set(
-            doc(collection(db, collections.inventory))
-              .withConverter(getCollectionConverter<InventoryEntry>()),
-            inventoryEntry,
-          );
-        }
-
-        transaction.update(supplyOrderRef, {
-          itemList: supplyOrder.itemList.map(item => ({ ...item, isAddedToInventory: true })),
-        });
-      });
+      await addSupplyOrderToInventory(supplyOrderDocId);
 
       setActionMessage({ message: '', type: '' });
       refreshPage();

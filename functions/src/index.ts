@@ -9,6 +9,10 @@ import { getWriteFilterFieldOptions } from './filter-field-options/writeFilterFi
 setGlobalOptions({ maxInstances: 10 });
 
 export {
+  addSupplyOrderToInventory,
+} from './addSupplyOrderToInventory';
+
+export {
   createAdminUserWithEmailAndPassword,
 } from './createAdminUserWithEmailAndPassword';
 
