@@ -101,7 +101,10 @@ export function Products() {
         formRef={addFormRef}
         heading={'Add product'}
         initialData={{
+          category: 'Pork',
           createdAt: '',
+          description: '',
+          imageUrl: '',
           name: '',
           price: 0,
           shelfLife: 0,
