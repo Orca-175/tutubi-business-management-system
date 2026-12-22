@@ -33,6 +33,10 @@ header {
     border-color: colors.$client-secondary;
 }
 
+.logoutButton {
+    @include mixins.button-filled($background-color: colors.$client-primary);
+}
+
 .menuButton {
     @include mixins.button-outlined($color: colors.$client-secondary);
     display: none;
@@ -138,6 +142,8 @@ nav {
 
     .navHeader {
         border-bottom: none;
+        display: flex;
+        flex-direction: column;
         position: fixed;
         min-height: 100dvh;
         left: 100%;
@@ -146,8 +152,10 @@ nav {
         z-index: 2;
 
         ul {
+            flex: 1;
             flex-direction: column;
             gap: .75rem;
+            justify-content: start;
         }
 
         a {
@@ -164,6 +172,10 @@ nav {
 
     .outlet {
         padding-top: 4rem;
+    }
+
+    .profileButton {
+        margin-bottom: auto;
     }
 
     .sidebarBackground {

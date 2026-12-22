@@ -74,6 +74,12 @@
     padding: 1rem;
 }
 
+@mixin client-card() {
+    border: 1px solid colors.$client-border;
+    border-radius: variables.$border-radius-large;
+    padding: 1rem;
+}
+
 @mixin icon-button() {
     align-items: center;
     display: flex;

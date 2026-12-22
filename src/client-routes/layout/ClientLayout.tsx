@@ -1,12 +1,29 @@
-import { BiMenu, BiSolidCart, BiSolidHome, BiSolidNotepad, BiSolidUser } from 'react-icons/bi';
-import { Link, Outlet } from 'react-router';
-
-import styles from './ClientLayout.module.scss';
-import { useState } from 'react';
 import classNames from 'classnames';
+import { signOut } from 'firebase/auth';
+import { useState } from 'react';
+import { BiMenu, BiSolidCart, BiSolidHome, BiSolidLogIn, BiSolidLogOut, BiSolidNotepad, BiSolidUser, BiSolidUserRectangle } from 'react-icons/bi';
+import { Link, Outlet, useNavigate } from 'react-router';
+
+import { auth } from '../../firebase/firebase';
+import { useClientAuth } from '../../hooks/useClientAuth';
+import styles from './ClientLayout.module.scss';
 
 export function ClientLayout() {
   const [sidebarShown, setSidebarShown] = useState(false);
+  const { isLoading, user } = useClientAuth();
+  const navigate = useNavigate();
+
+  async function logOut() {
+    setSidebarShown(false);
+
+    try {
+      await signOut(auth);
+      // Go home, since pages that need sign-in would send them to the login page
+      navigate('/');
+    } catch (error) {
+      console.error('Failed to log out:', error);
+    }
+  }
 
   return (
     <div className={styles.root}>
@@ -59,7 +76,7 @@ export function ClientLayout() {
               Cart
             </Link>
           </li>
-          <li>
+          <li className={styles.profileButton}>
             <Link
               to="/profile"
             >
@@ -67,6 +84,39 @@ export function ClientLayout() {
               Profile
             </Link>
           </li>
+          {/* Nothing until the auth state is known, so the wrong items don't flash */}
+          {!isLoading && (user
+            ? (
+              <li>
+                <button
+                  className={styles.logoutButton}
+                  onClick={logOut}
+                >
+                  <BiSolidLogOut />
+                  Logout
+                </button>
+              </li>
+            )
+            : (
+              <>
+                <li>
+                  <Link
+                    to="/register"
+                  >
+                    <BiSolidUserRectangle />
+                    Register
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/login"
+                  >
+                    <BiSolidLogIn />
+                    Login
+                  </Link>
+                </li>
+              </>
+            ))}
         </ul>
       </nav>
 
@@ -110,6 +160,25 @@ export function ClientLayout() {
                   Profile
                 </Link>
               </li>
+
+              {!isLoading && !user && (
+                <>
+                  <li>
+                    <Link
+                      to="/login"
+                    >
+                      Login
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/register"
+                    >
+                      Register
+                    </Link>
+                  </li>
+                </>
+              )}
 
               <li className={styles.adminLink}>
                 <Link
