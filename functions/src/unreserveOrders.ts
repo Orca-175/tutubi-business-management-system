@@ -1,6 +1,7 @@
 import { getFirestore, QueryDocumentSnapshot, Timestamp } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { onSchedule } from 'firebase-functions/scheduler';
+import { BUSINESS_TIME_ZONE } from 'shared/helpers';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 import { Order } from 'shared/interfaces/firestore-collections';
 
@@ -9,7 +10,10 @@ const db = getFirestore();
 // Cancels reservations whose unreserveAt has passed without the customer
 // following through. Cancelling a 'Reserved' order makes handleOrderWrites
 // release its reservedQuantity back to the inventory.
-export const unreserveOrders = onSchedule({ schedule: 'every day 04:00', timeZone: 'Asia/Manila' }, async () => {
+//
+// unreserveAt falls on midnight (see getUnreserveAtMillis), so this runs at
+// midnight to end each hold on time.
+export const unreserveOrders = onSchedule({ schedule: 'every day 00:00', timeZone: BUSINESS_TIME_ZONE }, async () => {
   // Only 'Reserved' orders are still waiting on the customer. Once confirmed,
   // a reservation is a regular order and must not be cancelled.
   const expiredSnaps = (await db.collection(collections.orders)

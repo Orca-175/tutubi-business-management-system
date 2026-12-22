@@ -10,6 +10,7 @@ export {
   getOrderableKg,
   getOrderCutoffMillis,
   getReservationCutoffMillis,
+  getUnreserveAtMillis,
   QUANTITY_STEP_KG,
   roundKg,
   UNRESERVE_DAYS,

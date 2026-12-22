@@ -6,9 +6,9 @@ import {
   getOrderableKg,
   getOrderCutoffMillis,
   getReservationCutoffMillis,
+  getUnreserveAtMillis,
   QUANTITY_STEP_KG,
   roundKg,
-  UNRESERVE_DAYS,
 } from 'shared/helpers';
 import { Shortage } from 'shared/interfaces';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
@@ -18,7 +18,6 @@ import { stockLocationFields, stockLocations } from './helpers/stockLocations';
 
 const db = getFirestore();
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface Arguments {
   // Only admins can place an order for someone else. Customers always order
@@ -197,7 +196,7 @@ export const placeOrder = onCall<Arguments>(async request => {
       totalRevenue: roundMoney(itemList.reduce((sum, item) => sum + item.totalRevenue, 0)),
       ...(paymentMethod && { paymentMethod }),
       ...(isReservation && {
-        unreserveAt: Timestamp.fromMillis(now.toMillis() + UNRESERVE_DAYS * DAY_MS),
+        unreserveAt: Timestamp.fromMillis(getUnreserveAtMillis(now.toMillis())),
       }),
     };
 
