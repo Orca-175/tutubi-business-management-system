@@ -1,16 +1,39 @@
-import { BiSolidCart, BiSolidHome, BiSolidNotepad, BiSolidUser } from 'react-icons/bi';
+import { BiMenu, BiSolidCart, BiSolidHome, BiSolidNotepad, BiSolidUser } from 'react-icons/bi';
 import { Link, Outlet } from 'react-router';
 
 import styles from './ClientLayout.module.scss';
+import { useState } from 'react';
+import classNames from 'classnames';
 
 export function ClientLayout() {
+  const [sidebarShown, setSidebarShown] = useState(false);
+
   return (
     <div className={styles.root}>
+      {sidebarShown &&
+        <div
+          className={styles.sidebarBackground}
+          onClick={() => setSidebarShown(prev => !prev)}
+        ></div>
+      }
+
       <header>
         <div className={styles.headerBrand}>Barangka Meat Shop</div>
+
+        <button
+          className={styles.menuButton}
+          onClick={() => setSidebarShown(prev => !prev)}
+        >
+          <BiMenu />
+        </button>
       </header>
 
-      <nav className={styles.navHeader}>
+      <nav className={classNames(
+        styles.navHeader,
+        sidebarShown && styles.shown,
+      )}>
+        <div className={styles.navBrand}>Barangka Meat Shop</div>
+
         <ul>
           <li>
             <Link

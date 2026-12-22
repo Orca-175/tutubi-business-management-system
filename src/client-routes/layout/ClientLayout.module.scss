@@ -1,3 +1,5 @@
+@use 'sass:color';
+
 @use '../../styles/colors.scss';
 @use '../../styles/mixins.scss';
 @use '../../styles/variables.scss';
@@ -16,6 +18,7 @@ footer {
 }
 
 header {
+    border-bottom: 2px solid colors.$client-secondary;
     color: colors.$client-secondary;
     padding: .5rem;
     text-align: center;
@@ -30,12 +33,23 @@ header {
     border-color: colors.$client-secondary;
 }
 
+.menuButton {
+    @include mixins.button-outlined($color: colors.$client-secondary);
+    display: none;
+}
+
 nav {
     > ul {
         display: flex;
-        justify-content: center;
         list-style: none;
+        padding: 0;
     }
+}
+
+.navBrand {
+    display: none;
+    font-family: 'DM Serif Text';
+    font-size: 2rem;
 }
 
 .navFooter {
@@ -53,7 +67,6 @@ nav {
 
     ul {
         flex-direction: column;
-        padding: 0;
     }
 }
 
@@ -71,11 +84,7 @@ nav {
 
     ul {
         gap: 1rem;
-
-        li {
-            align-items: center;
-            display: flex;
-        }
+        justify-content: center;
     }
 }
 
@@ -90,3 +99,76 @@ nav {
     }
 }
 
+.sidebarBackground {
+    background-color: color.scale(colors.$modal-background, $alpha: -70%);
+    position: fixed;
+}
+
+@media (max-width: 980px) {
+    footer {
+        gap: 2rem;
+    }
+
+    .footerBrand {
+        width: 8ch;
+    }
+
+    header {
+        align-items: center;
+        background-color: colors.$client-background;
+        display: flex;
+        justify-content: space-between;
+        position: fixed;
+        height: 4rem;
+        width: 100%;
+    }
+
+    .menuButton {
+        display: block;
+    }
+
+    .navBrand {
+        display: block;
+        margin-bottom: 2rem;
+    }
+
+    .navFooter {
+        padding-left: 2rem;
+    }
+
+    .navHeader {
+        border-bottom: none;
+        position: fixed;
+        min-height: 100dvh;
+        left: 100%;
+        padding: 1rem;
+        position: fixed;
+        z-index: 2;
+
+        ul {
+            flex-direction: column;
+            gap: .75rem;
+        }
+
+        a {
+            border-left: 2px solid colors.$secondary-text;
+            display: flex;
+            padding: .5rem 0;
+            padding-left: 1rem;
+        }
+
+        &.shown {
+            left: 0;
+        }
+    }
+
+    .outlet {
+        padding-top: 4rem;
+    }
+
+    .sidebarBackground {
+        height: 100%;
+        width: 100%;
+        z-index: 1;
+    }
+}
