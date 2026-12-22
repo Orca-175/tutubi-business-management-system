@@ -1,0 +1,19 @@
+{
+  "name": "products/pork-belly-liempo",
+  "bucket": "tutubi-bms.firebasestorage.app",
+  "metageneration": 1,
+  "generation": 1797938157687,
+  "contentType": "image/avif",
+  "storageClass": "STANDARD",
+  "contentDisposition": "inline",
+  "downloadTokens": [
+    "f694539d-475c-49c6-9e4a-5a0e7c890472"
+  ],
+  "etag": "61PtG2DDrQM78iZNYBkMNwkVETA",
+  "customMetadata": {},
+  "timeCreated": "2026-12-22T11:15:57.687Z",
+  "updated": "2026-12-22T11:15:57.687Z",
+  "size": 103947,
+  "md5Hash": "YHX0ewK3Jus0+00LjCJRYw==",
+  "crc32c": "4087784936"
+}

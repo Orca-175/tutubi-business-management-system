@@ -1,0 +1,19 @@
+{
+  "name": "products/beef-brisket",
+  "bucket": "tutubi-bms.firebasestorage.app",
+  "metageneration": 1,
+  "generation": 1797938158345,
+  "contentType": "image/avif",
+  "storageClass": "STANDARD",
+  "contentDisposition": "inline",
+  "downloadTokens": [
+    "9a0dd0f7-7ea7-47a8-89d1-3d8584fac6ec"
+  ],
+  "etag": "ryXJdNxCiQbbQvWSdyhEeaixak8",
+  "customMetadata": {},
+  "timeCreated": "2026-12-22T11:15:58.345Z",
+  "updated": "2026-12-22T11:15:58.345Z",
+  "size": 68365,
+  "md5Hash": "Rtf62TgDP5GzVk4jcy6FOg==",
+  "crc32c": "2969457736"
+}

@@ -1,0 +1,19 @@
+{
+  "name": "products/chicken-leg-quarter",
+  "bucket": "tutubi-bms.firebasestorage.app",
+  "metageneration": 1,
+  "generation": 1797938158626,
+  "contentType": "image/avif",
+  "storageClass": "STANDARD",
+  "contentDisposition": "inline",
+  "downloadTokens": [
+    "66ad91db-91d6-47c4-9500-55d5811aa575"
+  ],
+  "etag": "3OGDD29s/yBH+JVPuVpDZkTNFRI",
+  "customMetadata": {},
+  "timeCreated": "2026-12-22T11:15:58.626Z",
+  "updated": "2026-12-22T11:15:58.626Z",
+  "size": 78233,
+  "md5Hash": "wt9An3PxYxncW3GxPDKY7w==",
+  "crc32c": "838147125"
+}

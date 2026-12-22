@@ -1,0 +1,19 @@
+{
+  "name": "products/chicken-thighs",
+  "bucket": "tutubi-bms.firebasestorage.app",
+  "metageneration": 1,
+  "generation": 1797938158670,
+  "contentType": "image/avif",
+  "storageClass": "STANDARD",
+  "contentDisposition": "inline",
+  "downloadTokens": [
+    "5bc918b4-04ec-4fc3-9ce9-e50e2ae4f22f"
+  ],
+  "etag": "yFqXvn7PwLGQ/Dxj++4kqUbbWZM",
+  "customMetadata": {},
+  "timeCreated": "2026-12-22T11:15:58.670Z",
+  "updated": "2026-12-22T11:15:58.670Z",
+  "size": 76050,
+  "md5Hash": "QWnSYJ/2TpY/X3ja2QzL4g==",
+  "crc32c": "2635846713"
+}

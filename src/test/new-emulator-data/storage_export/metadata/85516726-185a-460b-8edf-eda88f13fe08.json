@@ -1,0 +1,19 @@
+{
+  "name": "products/pork-chop",
+  "bucket": "tutubi-bms.firebasestorage.app",
+  "metageneration": 1,
+  "generation": 1797938158137,
+  "contentType": "image/avif",
+  "storageClass": "STANDARD",
+  "contentDisposition": "inline",
+  "downloadTokens": [
+    "275c6c3e-b258-418d-9d32-66e25a5e0caa"
+  ],
+  "etag": "vJjLWxCYO83eXU+ocMqeYTxHfxk",
+  "customMetadata": {},
+  "timeCreated": "2026-12-22T11:15:58.137Z",
+  "updated": "2026-12-22T11:15:58.137Z",
+  "size": 62292,
+  "md5Hash": "grPZM+h9yPZ+hpzmosN4bg==",
+  "crc32c": "3379850384"
+}

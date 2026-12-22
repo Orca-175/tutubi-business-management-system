@@ -1,0 +1,19 @@
+{
+  "name": "products/chicken-wings",
+  "bucket": "tutubi-bms.firebasestorage.app",
+  "metageneration": 1,
+  "generation": 1797938158718,
+  "contentType": "image/avif",
+  "storageClass": "STANDARD",
+  "contentDisposition": "inline",
+  "downloadTokens": [
+    "db48c835-77b0-4d98-9b8d-24fa35393196"
+  ],
+  "etag": "ELfCkXBqGlG1YQc0aOTPkGFc1Ak",
+  "customMetadata": {},
+  "timeCreated": "2026-12-22T11:15:58.718Z",
+  "updated": "2026-12-22T11:15:58.718Z",
+  "size": 66113,
+  "md5Hash": "Tp/Ni6u784eGi317Jh7olA==",
+  "crc32c": "3045724040"
+}

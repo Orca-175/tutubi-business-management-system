@@ -1,0 +1,19 @@
+{
+  "name": "products/beef-tbone",
+  "bucket": "tutubi-bms.firebasestorage.app",
+  "metageneration": 1,
+  "generation": 1797938158518,
+  "contentType": "image/avif",
+  "storageClass": "STANDARD",
+  "contentDisposition": "inline",
+  "downloadTokens": [
+    "ada69575-24cd-42ae-b5ad-8075156b87c3"
+  ],
+  "etag": "QyvKqkASsZOzKXU/5UewXrlGQPg",
+  "customMetadata": {},
+  "timeCreated": "2026-12-22T11:15:58.518Z",
+  "updated": "2026-12-22T11:15:58.518Z",
+  "size": 63264,
+  "md5Hash": "E9AAZDOE6KHJPCi/pyg7BA==",
+  "crc32c": "4135411943"
+}

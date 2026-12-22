@@ -1,0 +1,19 @@
+{
+  "name": "products/beef-ribeye",
+  "bucket": "tutubi-bms.firebasestorage.app",
+  "metageneration": 1,
+  "generation": 1797938158457,
+  "contentType": "image/webp",
+  "storageClass": "STANDARD",
+  "contentDisposition": "inline",
+  "downloadTokens": [
+    "5c14e479-c3b2-467c-8f85-78145dd6079a"
+  ],
+  "etag": "dJyoUe2Ze4P/RMvz/bX3YckQNJY",
+  "customMetadata": {},
+  "timeCreated": "2026-12-22T11:15:58.457Z",
+  "updated": "2026-12-22T11:15:58.457Z",
+  "size": 81558,
+  "md5Hash": "8B3PKomJWIXe/oSqbuUsfA==",
+  "crc32c": "3520812993"
+}

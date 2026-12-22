@@ -1,0 +1,19 @@
+{
+  "name": "products/chicken-breast-fillet",
+  "bucket": "tutubi-bms.firebasestorage.app",
+  "metageneration": 1,
+  "generation": 1797938158573,
+  "contentType": "image/avif",
+  "storageClass": "STANDARD",
+  "contentDisposition": "inline",
+  "downloadTokens": [
+    "0625458c-97a2-4c03-8aa6-3ad3f018708f"
+  ],
+  "etag": "8J0jB5aGYAalkWGOCt8Mj41FzkQ",
+  "customMetadata": {},
+  "timeCreated": "2026-12-22T11:15:58.573Z",
+  "updated": "2026-12-22T11:15:58.573Z",
+  "size": 69263,
+  "md5Hash": "OyOefEGPtxb3bUqiqk6RgQ==",
+  "crc32c": "62551127"
+}

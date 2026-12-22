@@ -1,0 +1,19 @@
+{
+  "name": "products/pork-ribs",
+  "bucket": "tutubi-bms.firebasestorage.app",
+  "metageneration": 1,
+  "generation": 1797938158282,
+  "contentType": "image/avif",
+  "storageClass": "STANDARD",
+  "contentDisposition": "inline",
+  "downloadTokens": [
+    "27752de4-93dc-4e6d-908e-bd7c8554456b"
+  ],
+  "etag": "hAMCCXuqbD/FUrxbgHJNDyGJJS8",
+  "customMetadata": {},
+  "timeCreated": "2026-12-22T11:15:58.282Z",
+  "updated": "2026-12-22T11:15:58.282Z",
+  "size": 65743,
+  "md5Hash": "rlOn49PfZnhFCSor0hS2ng==",
+  "crc32c": "3721635527"
+}

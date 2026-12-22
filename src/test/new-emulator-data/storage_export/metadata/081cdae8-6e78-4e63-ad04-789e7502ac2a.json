@@ -1,0 +1,19 @@
+{
+  "name": "products/beef-shank",
+  "bucket": "tutubi-bms.firebasestorage.app",
+  "metageneration": 1,
+  "generation": 1797938158406,
+  "contentType": "image/avif",
+  "storageClass": "STANDARD",
+  "contentDisposition": "inline",
+  "downloadTokens": [
+    "8c06797d-7a72-4c44-a7c6-d1cb3749b5e7"
+  ],
+  "etag": "mf+sQB0iqJAFw/+SO05D0mqrVdM",
+  "customMetadata": {},
+  "timeCreated": "2026-12-22T11:15:58.406Z",
+  "updated": "2026-12-22T11:15:58.406Z",
+  "size": 79195,
+  "md5Hash": "VXmwR7xQ0KDKWZdW9NWLdQ==",
+  "crc32c": "2168380276"
+}
