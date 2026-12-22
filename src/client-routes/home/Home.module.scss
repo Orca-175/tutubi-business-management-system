@@ -1,0 +1,68 @@
+@use '../../styles/colors.scss';
+@use '../../styles/mixins.scss';
+@use '../../styles/variables.scss';
+
+.message {
+    text-align: center;
+}
+
+.productList {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.products {
+    padding: 0 1rem 3rem;
+}
+
+.productsHeading {
+    color: colors.$client-secondary;
+    font-family: 'DM Serif Text', serif;
+    font-size: 1.75rem;
+    margin: 1rem 0;
+    text-align: center;
+}
+
+.root {
+    margin: 0 auto;
+    max-width: 80rem;
+}
+
+.categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.chip {
+    @include mixins.button-outlined($color: colors.$client-primary);
+    border-radius: 999px;
+}
+
+.chipActive {
+    @include mixins.button-filled($background-color: colors.$client-primary);
+    border-radius: 999px;
+}
+
+.search {
+    align-items: center;
+    color: colors.$client-secondary;
+    display: flex;
+    gap: .5rem;
+
+    input {
+        width: 16rem;
+    }
+}
+
+.toolbar {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: space-between;
+    margin: 0 auto 1.5rem;
+    width: min(40rem, 100%);
+}

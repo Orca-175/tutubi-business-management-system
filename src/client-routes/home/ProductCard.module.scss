@@ -24,8 +24,18 @@
 
 }
 
+.availableQuantities {
+    font-size: .9rem;
+
+    div {
+        display: grid;
+        grid-template-columns: 15ch 10ch;
+    }
+}
+
 .description {
     font-size: .9rem;
+    margin-bottom: .5rem;
 }
 
 .name {
@@ -35,7 +45,11 @@
 
 .price {
     font-size: 1.5rem;
-    text-align: right;
+}
+
+.priceAndAvailable {
+    display: flex;
+    justify-content: space-between;
 }
 
 .productCard {
@@ -56,6 +70,7 @@
 .productInfo {
     display: flex;
     flex-direction: column;
+    flex: 1;
     gap: .5rem;
     padding: 1rem;
 }

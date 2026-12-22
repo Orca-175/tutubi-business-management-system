@@ -6,17 +6,21 @@ import styles from './ProductCard.module.scss';
 interface Props {
   description: string;
   image: string;
+  orderable: number;
   price: number;
   productId: string;
   productName: string;
+  reservable: number;
 }
 
 export function ProductCard({
   description,
   image,
+  orderable,
   price,
   productId,
   productName,
+  reservable,
 }: Props){
   const [quantity, setQuantity] = useState(0);
 
@@ -35,8 +39,24 @@ export function ProductCard({
         <div className={styles.description}>
           {description}
         </div>
-        <div className={styles.price}>
-          PHP {price}/kg
+        <div className={styles.priceAndAvailable}>
+          <div className={styles.availableQuantities}>
+            <div>
+              <div>
+                Orderable:
+              </div>
+              {orderable} kg
+            </div>
+            <div>
+              <div>
+                Reservable:
+              </div>
+              {reservable} kg
+            </div>
+          </div>
+          <div className={styles.price}>
+            PHP {price}/kg
+          </div>
         </div>
 
         <div className={styles.actions}>
