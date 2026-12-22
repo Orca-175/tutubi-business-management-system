@@ -66,3 +66,17 @@
     margin: 0 auto 1.5rem;
     width: min(40rem, 100%);
 }
+
+@media (max-width: 980px) {
+    .categories {
+        align-self: end;
+    }
+
+    .search {
+        align-self: start;
+    }
+
+    .toolbar {
+        flex-direction: column;
+    }
+}
