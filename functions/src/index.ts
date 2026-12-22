@@ -29,6 +29,14 @@ export {
 } from './handlePurchaseCreated';
 
 export {
+  markDepletedBatches,
+} from './markDepletedBatches';
+
+export {
+  markExpiredBatches,
+} from './markExpiredBatches';
+
+export {
   placeOrder,
 } from './placeOrder';
 
