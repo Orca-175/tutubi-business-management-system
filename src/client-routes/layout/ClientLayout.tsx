@@ -1,7 +1,7 @@
 import classNames from 'classnames';
 import { signOut } from 'firebase/auth';
 import { useState } from 'react';
-import { BiMenu, BiSolidCart, BiSolidHome, BiSolidLogIn, BiSolidLogOut, BiSolidNotepad, BiSolidUser, BiSolidUserRectangle } from 'react-icons/bi';
+import { BiMenu, BiSolidCart, BiSolidHome, BiSolidLogIn, BiSolidLogOut, BiSolidNotepad, BiSolidUser } from 'react-icons/bi';
 import { Link, Outlet, useNavigate } from 'react-router';
 
 import { auth } from '../../firebase/firebase';
@@ -34,79 +34,71 @@ export function ClientLayout() {
         ></div>
       }
 
-      <header>
-        <div className={styles.headerBrand}>Barangka Meat Shop</div>
+      <div className={styles.viewport}>
+        <header>
+          <div className={styles.headerBrand}>Barangka Meat Shop</div>
 
-        <button
-          className={styles.menuButton}
-          onClick={() => setSidebarShown(prev => !prev)}
-        >
-          <BiMenu />
-        </button>
-      </header>
+          <button
+            className={styles.menuButton}
+            onClick={() => setSidebarShown(prev => !prev)}
+          >
+            <BiMenu />
+          </button>
+        </header>
 
-      <nav className={classNames(
-        styles.navHeader,
-        sidebarShown && styles.shown,
-      )}>
-        <div className={styles.navBrand}>Barangka Meat Shop</div>
+        <nav className={classNames(
+          styles.navHeader,
+          sidebarShown && styles.shown,
+        )}>
+          <div className={styles.navBrand}>Barangka Meat Shop</div>
 
-        <ul>
-          <li>
-            <Link
-              to="/"
-            >
-              <BiSolidHome />
-              Home
-            </Link>
-          </li>
-          <li>
-            <Link
-              to="/my-orders"
-            >
-              <BiSolidNotepad />
-              My Orders
-            </Link>
-          </li>
-          <li>
-            <Link
-              to="/cart"
-            >
-              <BiSolidCart />
-              Cart
-            </Link>
-          </li>
-          <li className={styles.profileButton}>
-            <Link
-              to="/profile"
-            >
-              <BiSolidUser />
-              Profile
-            </Link>
-          </li>
-          {/* Nothing until the auth state is known, so the wrong items don't flash */}
-          {!isLoading && (user
-            ? (
-              <li>
-                <button
-                  className={styles.logoutButton}
-                  onClick={logOut}
-                >
-                  <BiSolidLogOut />
-                  Logout
-                </button>
-              </li>
-            )
-            : (
-              <>
+          <ul>
+            <li>
+              <Link
+                to="/"
+              >
+                <BiSolidHome />
+                Home
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/my-orders"
+              >
+                <BiSolidNotepad />
+                My Orders
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/cart"
+              >
+                <BiSolidCart />
+                Cart
+              </Link>
+            </li>
+            <li className={styles.profileButton}>
+              <Link
+                to="/profile"
+              >
+                <BiSolidUser />
+                Profile
+              </Link>
+            </li>
+            {/* Nothing until the auth state is known, so the wrong items don't flash */}
+            {!isLoading && (user
+              ? (
                 <li>
-                  <Link
-                    to="/register"
+                  <button
+                    className={styles.logoutButton}
+                    onClick={logOut}
                   >
-                    <BiSolidUserRectangle />
-                    Register
-                  </Link>
+                    <BiSolidLogOut />
+                    Logout
+                  </button>
                 </li>
+              )
+              : (
                 <li>
                   <Link
                     to="/login"
@@ -115,13 +107,14 @@ export function ClientLayout() {
                     Login
                   </Link>
                 </li>
-              </>
-            ))}
-        </ul>
-      </nav>
+              ))}
+          </ul>
+        </nav>
 
-      <div className={styles.outlet}>
-        <Outlet />
+        <div className={styles.outlet}>
+          <Outlet />
+        </div>
+
       </div>
 
       <footer>
@@ -162,22 +155,13 @@ export function ClientLayout() {
               </li>
 
               {!isLoading && !user && (
-                <>
-                  <li>
-                    <Link
-                      to="/login"
-                    >
-                      Login
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      to="/register"
-                    >
-                      Register
-                    </Link>
-                  </li>
-                </>
+                <li>
+                  <Link
+                    to="/login"
+                  >
+                    Login
+                  </Link>
+                </li>
               )}
 
               <li className={styles.adminLink}>
