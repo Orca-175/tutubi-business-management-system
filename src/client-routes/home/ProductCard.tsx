@@ -4,7 +4,7 @@ import { QUANTITY_STEP_KG } from 'shared/helpers';
 
 import styles from './ProductCard.module.scss';
 
-type AddStatus = 'added' | 'adding' | 'failed' | 'idle';
+type AddStatus = 'added' | 'failed' | 'idle';
 
 interface Props {
   description: string;
@@ -47,17 +47,17 @@ export function ProductCard({
   }, [addStatus]);
 
   // The input's min, max and step have already been checked by the browser
-  async function addToCart() {
-    setAddStatus('adding');
-
-    try {
-      await onAddToCart(Number(quantity));
-      setQuantity('');
-      setAddStatus('added');
-    } catch (error) {
+  function addToCart() {
+    // Firestore applies the change locally right away and only waits for the
+    // server to confirm it, so show "Added!" without waiting. A failure
+    // replaces it.
+    onAddToCart(Number(quantity)).catch(error => {
       console.error('Failed to add to the cart:', error);
       setAddStatus('failed');
-    }
+    });
+
+    setQuantity('');
+    setAddStatus('added');
   }
 
   return (
@@ -118,7 +118,7 @@ export function ProductCard({
               />
             </label>
             <button
-              disabled={isOutOfStock || isAddToCartDisabled || addStatus === 'adding'}
+              disabled={isOutOfStock || isAddToCartDisabled}
               type="submit"
             >
               <BiSolidCart />
@@ -139,8 +139,6 @@ function getButtonText(isOutOfStock: boolean, addStatus: AddStatus) {
   switch (addStatus) {
     case 'added':
       return 'Added!';
-    case 'adding':
-      return 'Adding...';
     case 'failed':
       return 'Couldn\'t Add';
     case 'idle':
