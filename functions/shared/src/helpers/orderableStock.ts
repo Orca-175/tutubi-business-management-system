@@ -64,6 +64,14 @@ export function getUnreserveAtMillis(placedAtMillis: number) {
 
 // Rounds to the gram, so splitting quantities doesn't leave floating point
 // remainders like 0.30000000000000004
+// Whether a quantity can be ordered: a positive number of kg in steps of
+// QUANTITY_STEP_KG. Takes unknown so it can check data from clients and carts.
+export function isValidQuantityKg(quantity: unknown): quantity is number {
+  return typeof quantity === 'number'
+    && quantity > 0
+    && Number.isInteger(quantity / QUANTITY_STEP_KG);
+}
+
 export function roundKg(kg: number) {
   return Math.round(kg * 1000) / 1000;
 }

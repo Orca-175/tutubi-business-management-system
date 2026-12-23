@@ -16,6 +16,7 @@
 .cartHeader {
     align-items: center;
     display: flex;
+    gap: 2rem;
     justify-content: space-between;
     margin-bottom: 1rem;
 }
@@ -28,6 +29,12 @@
     @include mixins.button-outlined($color: colors.$danger);
 }
 
+.errorMessage {
+    color: colors.$danger;
+    margin-bottom: 1rem;
+    text-align: center;
+}
+
 .itemList {
     display: flex;
     flex-direction: column;
@@ -38,6 +45,10 @@
     @include mixins.client-card;
 }
 
+.listMessage {
+    text-align: center;
+}
+
 .orderSummary {
     display: flex;
     flex: 1;
@@ -45,7 +56,8 @@
 
     > * {
         display: grid;
-        grid-template-columns: 8rem 1fr;
+        grid-template-columns: 10rem 1fr;
+        padding-bottom: .5rem;
 
         :nth-child(2) {
             text-align: right;
@@ -73,11 +85,15 @@
     font-size: 1.25rem;
     grid-template-columns: 8rem 1fr;
     margin-bottom: 1rem;
+
+    :nth-child(2) {
+        text-align: right;
+    }
 }
 
 @media (max-width: 980px) {
     .cartCards {
         flex-direction: column;
-        padding: 0 .5rem;
+        padding: 0 .5rem 3rem;
     }
 }

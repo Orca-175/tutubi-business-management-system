@@ -7,6 +7,7 @@ import {
   getOrderCutoffMillis,
   getReservationCutoffMillis,
   getUnreserveAtMillis,
+  isValidQuantityKg,
   QUANTITY_STEP_KG,
   roundKg,
 } from 'shared/helpers';
@@ -250,11 +251,7 @@ function validateArguments({ isReservation, items, paymentMethod }: Arguments) {
       throw new HttpsError('invalid-argument', 'Every item needs a product.');
     }
 
-    const isValidQuantity = typeof item.quantity === 'number' &&
-      item.quantity > 0 &&
-      Number.isInteger(item.quantity / QUANTITY_STEP_KG);
-
-    if (!isValidQuantity) {
+    if (!isValidQuantityKg(item.quantity)) {
       throw new HttpsError('invalid-argument', `Quantities must be in steps of ${QUANTITY_STEP_KG} kg.`);
     }
 

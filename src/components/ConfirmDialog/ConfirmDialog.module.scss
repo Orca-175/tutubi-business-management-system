@@ -1,0 +1,54 @@
+@use 'sass:color';
+
+@use '../../styles/colors.scss';
+@use '../../styles/mixins.scss';
+@use '../../styles/variables.scss';
+
+.buttons {
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+}
+
+.cancelButton {
+    @include mixins.button-outlined;
+}
+
+.confirmButton {
+    @include mixins.button-filled($background-color: colors.$client-primary);
+}
+
+// Listed after .confirmButton so it wins when both apply
+.dangerButton {
+    @include mixins.button-filled($background-color: colors.$danger);
+}
+
+// The padding is on .content, so clicks on the backdrop are the only clicks
+// that land on the dialog element itself
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem;
+}
+
+.dialog {
+    background-color: colors.$client-background;
+    border: 1px solid colors.$client-border;
+    border-radius: variables.$border-radius-large;
+    color: colors.$primary-text;
+    max-width: min(28rem, calc(100% - 2rem));
+    padding: 0;
+
+    &::backdrop {
+        background-color: color.scale(colors.$modal-background, $alpha: -50%);
+    }
+}
+
+.heading {
+    font-size: 1.25rem;
+}
+
+.message {
+    margin-bottom: 1rem;
+}
