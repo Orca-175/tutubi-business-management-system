@@ -1,0 +1,11 @@
+@use '../../styles/colors.scss';
+@use '../../styles/mixins.scss';
+@use '../../styles/variables.scss';
+
+.pageHeading {
+    color: colors.$client-secondary;
+    font-family: 'DM Serif Text', serif;
+    font-size: 1.75rem;
+    margin: 1rem 0;
+    text-align: center;
+}

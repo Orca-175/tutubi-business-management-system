@@ -5,6 +5,7 @@ import { Link, Navigate, useLocation } from 'react-router';
 
 import { auth } from '../../firebase/firebase';
 import { useClientAuth } from '../../hooks/useClientAuth';
+import clientCommon from '../../styles/common-styles/ClientCommon.module.scss';
 import styles from './authentication.module.scss';
 import { type SignInRedirectState } from './SignInRequired';
 
@@ -39,9 +40,9 @@ export function Login() {
 
   return (
     <div className={styles.root}>
-      <div className={styles.formCard}>
-        <h1>Login</h1>
+      <div className={clientCommon.pageHeading}>Login</div>
 
+      <div className={styles.formCard}>
         <form
           onSubmit={event => {
             event.preventDefault();

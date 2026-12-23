@@ -1,0 +1,88 @@
+@use '../../styles/colors.scss';
+@use '../../styles/mixins.scss';
+@use '../../styles/variables.scss';
+
+.bottomRow {
+    display: flex;
+    gap: 2rem;
+    justify-content: space-between;
+}
+
+.itemCard {
+    @include mixins.client-card;
+    border-radius: variables.$border-radius-small;
+    display: flex;
+    overflow: hidden;
+    padding: 0;
+}
+
+.itemInfo {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    padding: .5rem;
+    width: 100%;
+}
+
+.itemMessage {
+    flex: 1;
+    font-size: .9em;
+    margin-bottom: 1rem;
+}
+
+.price {
+    font-size: 1.25rem;
+}
+
+.productImage {
+    border-right: 1px solid colors.$client-border;
+    object-fit: cover;
+    width: 7rem;
+}
+
+.productName {
+    font-weight: 500;
+}
+
+.quantity {
+    display: flex;
+    gap: 1rem;
+
+    input {
+        width: 6rem;
+    }
+}
+
+.removeButton {
+    @include mixins.button-outlined($color: colors.$danger);
+    padding: 0 .5rem;
+}
+
+.topRow {
+    display: flex;
+    justify-content: space-between;
+}
+
+@media (max-width: 980px) {
+    .bottomRow {
+        align-items: end;
+        gap: 0;
+    }
+
+    .itemMessage {
+        margin-bottom: 0;
+    }
+
+    .productImage {
+        width: 8rem;
+    }
+
+    .quantity {
+        flex-direction: column;
+        gap: 0;
+
+        input {
+            width: 5rem;
+        }
+    }
+}

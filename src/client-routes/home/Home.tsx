@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { BiSearch } from 'react-icons/bi';
 
 import { useStorefrontProducts } from '../../hooks/useStorefrontProducts';
+import clientCommon from '../../styles/common-styles/ClientCommon.module.scss';
 import styles from './Home.module.scss';
 import { ProductCard } from './ProductCard';
 
@@ -47,57 +48,55 @@ export function Home() {
   const message = getMessage();
 
   return (
-    <div className={styles.root}>
-      <section className={styles.products}>
-        <h2 className={styles.productsHeading}>Our Products</h2>
+    <section className={styles.products}>
+      <h1 className={clientCommon.pageHeading}>Our Products</h1>
 
-        <div className={styles.toolbar}>
-          <label className={styles.search}>
-            <BiSearch />
-            <input
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search products"
-              type="text"
-              value={search}
-            />
-          </label>
+      <div className={styles.toolbar}>
+        <label className={styles.search}>
+          <BiSearch />
+          <input
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search products"
+            type="text"
+            value={search}
+          />
+        </label>
 
-          <div className={styles.categories}>
-            {CATEGORIES.map(category => (
-              <button
-                className={classNames(
-                  styles.chip,
-                  { [styles.chipActive]: category === currentCategory },
-                )}
-                key={category}
-                onClick={() => setCurrentCategory(category)}
-                type="button"
-              >
-                {category}
-              </button>
+        <div className={styles.categories}>
+          {CATEGORIES.map(category => (
+            <button
+              className={classNames(
+                styles.chip,
+                { [styles.chipActive]: category === currentCategory },
+              )}
+              key={category}
+              onClick={() => setCurrentCategory(category)}
+              type="button"
+            >
+              {category}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {message
+        ? <p className={styles.message}>{message}</p>
+        : (
+          <div className={styles.productList}>
+            {visibleProducts.map(product => (
+              <ProductCard
+                description={product.description}
+                image={product.imageUrl}
+                key={product.docId}
+                orderable={product.orderableQuantity}
+                price={product.price}
+                productId={product.docId}
+                productName={product.name}
+                reservable={product.reservableQuantity}
+              />
             ))}
           </div>
-        </div>
-
-        {message
-          ? <p className={styles.message}>{message}</p>
-          : (
-            <div className={styles.productList}>
-              {visibleProducts.map(product => (
-                <ProductCard
-                  description={product.description}
-                  image={product.imageUrl}
-                  key={product.docId}
-                  orderable={product.orderableQuantity}
-                  price={product.price}
-                  productId={product.docId}
-                  productName={product.name}
-                  reservable={product.reservableQuantity}
-                />
-              ))}
-            </div>
-          )}
-      </section>
-    </div>
+        )}
+    </section>
   );
 }
