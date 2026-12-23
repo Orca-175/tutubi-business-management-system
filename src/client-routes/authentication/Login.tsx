@@ -44,6 +44,7 @@ export function Login() {
 
       <div className={styles.formCard}>
         <form
+          className={styles.authForm}
           onSubmit={event => {
             event.preventDefault();
             logIn();

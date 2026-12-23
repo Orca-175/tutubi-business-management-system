@@ -57,6 +57,7 @@ export function Register() {
 
       <div className={styles.formCard}>
         <form
+          className={styles.authForm}
           onSubmit={event => {
             event.preventDefault();
             register();

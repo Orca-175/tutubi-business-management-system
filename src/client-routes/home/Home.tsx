@@ -3,9 +3,13 @@ import type { Product } from 'shared/interfaces/firestore-collections';
 import classNames from 'classnames';
 import { useState } from 'react';
 import { BiSearch } from 'react-icons/bi';
+import { useLocation, useNavigate } from 'react-router';
 
+import { useCart } from '../../hooks/useCart';
+import { useClientAuth } from '../../hooks/useClientAuth';
 import { useStorefrontProducts } from '../../hooks/useStorefrontProducts';
 import clientCommon from '../../styles/common-styles/ClientCommon.module.scss';
+import { CLIENT_LOGIN_PATH, type SignInRedirectState } from '../authentication/SignInRequired';
 import styles from './Home.module.scss';
 import { ProductCard } from './ProductCard';
 
@@ -20,6 +24,21 @@ export function Home() {
   const [currentCategory, setCurrentCategory] = useState<(typeof CATEGORIES)[number]>(ALL_CATEGORIES);
 
   const { error, isLoading, products } = useStorefrontProducts();
+  const { isAdmin, user } = useClientAuth();
+  const { addItem, isLoading: isCartLoading } = useCart();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Signed-out visitors are sent to log in first, and come back here after
+  async function addToCart(productId: string, quantity: number) {
+    if (!user) {
+      const state: SignInRedirectState = { from: location };
+      navigate(CLIENT_LOGIN_PATH, { state });
+      return;
+    }
+
+    await addItem(productId, quantity);
+  }
 
   const query = search.trim().toLowerCase();
   const visibleProducts = products
@@ -87,7 +106,10 @@ export function Home() {
               <ProductCard
                 description={product.description}
                 image={product.imageUrl}
+                // Staff accounts can't shop
+                isAddToCartDisabled={isCartLoading || isAdmin}
                 key={product.docId}
+                onAddToCart={quantity => addToCart(product.docId, quantity)}
                 orderable={product.orderableQuantity}
                 price={product.price}
                 productId={product.docId}

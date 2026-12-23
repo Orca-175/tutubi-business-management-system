@@ -6,6 +6,12 @@
     @include mixins.button-filled($background-color: colors.$client-primary);
 }
 
+.authForm {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
 .authInput {
     display: flex;
     flex-direction: column;
@@ -16,12 +22,6 @@
     justify-content: center;
 }
 
-form {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-}
-
 .errorMessage {
     color: colors.$danger;
     text-align: center;
@@ -29,10 +29,6 @@ form {
 
 .formCard {
     @include mixins.client-card;
-}
-
-h1 {
-    margin-bottom: 1rem;
 }
 
 .link {
