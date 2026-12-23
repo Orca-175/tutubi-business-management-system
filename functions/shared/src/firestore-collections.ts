@@ -1,3 +1,5 @@
+export type { Cart, CartData, CartItem } from './interfaces/firestore-collections/Cart.js';
+
 export type { Client, ClientData } from './interfaces/firestore-collections/Client.js';
 
 export type { Employee, EmployeeData } from './interfaces/firestore-collections/Employee.js';

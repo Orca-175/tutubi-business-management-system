@@ -7,6 +7,27 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
     }
 
+    // A customer's cart. The document ID is their auth uid. Only product IDs and
+    // quantities are stored. Items aren't checked here, since rules can't loop
+    // over a map: carts are private to their owner, and placeOrder checks every
+    // product and quantity again at checkout.
+    match /carts/{uid} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      function isValidCart(cart) {
+        return cart.keys().hasAll(['items', 'updatedAt'])
+          && cart.keys().hasOnly(['items', 'updatedAt'])
+          && cart.items is map
+          && cart.items.size() <= 50
+          && cart.updatedAt == request.time;
+      }
+
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner() && isValidCart(request.resource.data);
+    }
+
     // A client's document ID is their auth uid
     match /clients/{clientId} {
       function isOwner() {

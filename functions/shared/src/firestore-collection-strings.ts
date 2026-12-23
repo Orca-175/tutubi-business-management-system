@@ -1,4 +1,5 @@
 export const collections = {
+  carts: 'carts',
   clients: 'clients',
   employees: 'employees',
   inventory: 'inventory',
