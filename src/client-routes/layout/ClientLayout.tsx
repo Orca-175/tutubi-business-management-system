@@ -8,6 +8,8 @@ import { auth } from '../../firebase/firebase';
 import { useClientAuth } from '../../hooks/useClientAuth';
 import styles from './ClientLayout.module.scss';
 
+const brand = 'Barangka Meat Shop';
+
 export function ClientLayout() {
   const [sidebarShown, setSidebarShown] = useState(false);
   const { isLoading, user } = useClientAuth();
@@ -36,7 +38,7 @@ export function ClientLayout() {
 
       <div className={styles.viewport}>
         <header>
-          <div className={styles.headerBrand}>Barangka Meat Shop</div>
+          <div className={styles.headerBrand}>{brand}</div>
 
           <button
             className={styles.menuButton}
@@ -50,7 +52,7 @@ export function ClientLayout() {
           styles.navHeader,
           sidebarShown && styles.shown,
         )}>
-          <div className={styles.navBrand}>Barangka Meat Shop</div>
+          <div className={styles.navBrand}>{brand}</div>
 
           <ul>
             <li>
@@ -119,7 +121,7 @@ export function ClientLayout() {
 
       <footer>
         <div className={styles.footerBrand}>
-          Barangka Meat Shop
+          {brand}
         </div>
 
         <div>

@@ -84,6 +84,7 @@ nav {
 
     a {
         @include mixins.button-filled($background-color: colors.$client-primary);
+        justify-content: start;
     }
 
     ul {
