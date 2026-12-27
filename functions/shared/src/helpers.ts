@@ -4,6 +4,8 @@ export { BUSINESS_TIME_ZONE, getBusinessDayStartMillis, getExpiresAtMillis } fro
 
 export { fullNameToString } from './helpers/fullNameToString.js';
 
+export { ACTIVE_ORDER_STATUSES, PAST_ORDER_STATUSES } from './helpers/orderStatuses.js';
+
 export {
   EXPIRY_CUTOFF_DAYS,
   getAvailableKg,

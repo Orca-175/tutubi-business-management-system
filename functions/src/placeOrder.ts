@@ -186,6 +186,7 @@ export const placeOrder = onCall<Arguments>(async request => {
     const order: Order = {
       createdAt: now,
       customerAddress: client.address,
+      customerBusinessName: client.businessName,
       customerId,
       customerName: client.name,
       customerNameString: fullNameToString(client.name),
