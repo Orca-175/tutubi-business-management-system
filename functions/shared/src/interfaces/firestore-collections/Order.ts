@@ -40,6 +40,11 @@ export interface Order extends FirestoreDocument {
     totalRevenue: number;
   }[];
 
+  // Sequential number customers and staff can refer to the order by. Assigned
+  // by handleOrderCreated right after the order is created, so it's 0 until
+  // then.
+  orderNumber: number;
+
   // How the customer pays. Unset only on a reservation the customer hasn't
   // committed to yet. Setting it is how they follow through.
   //

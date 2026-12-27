@@ -191,6 +191,8 @@ export const placeOrder = onCall<Arguments>(async request => {
       customerNameString: fullNameToString(client.name),
       isReservation,
       itemList,
+      // handleOrderCreated assigns the real number
+      orderNumber: 0,
       paymentStatus: 'Unpaid',
       status,
       totalProfit: roundMoney(itemList.reduce((sum, item) => sum + item.profit, 0)),

@@ -17,6 +17,10 @@ export {
 } from './createAdminUserWithEmailAndPassword';
 
 export {
+  handleOrderCreated,
+} from './handleOrderCreated';
+
+export {
   handleOrderWrites,
 } from './handleOrderWrites';
 
