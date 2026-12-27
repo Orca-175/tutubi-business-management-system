@@ -34,24 +34,33 @@ service cloud.firestore {
         return request.auth != null && request.auth.uid == clientId;
       }
 
+      // Customers are businesses, such as eateries. Everything but the avatar
+      // is required, since orders copy the name and address for delivery.
+      // The client trims the text before saving.
+      function isFilled(text) {
+        return text is string && text.size() > 0 && text.size() <= 100;
+      }
+
       function isValidClient(client) {
         let fields = ['address', 'avatarPath', 'businessName', 'createdAt', 'email', 'name', 'phone'];
 
         return client.keys().hasAll(fields)
           && client.keys().hasOnly(fields)
           && client.avatarPath is string
-          && client.businessName is string
-          && client.phone is string
-          && client.name.firstName is string && client.name.firstName != ''
-          && client.name.lastName is string && client.name.lastName != ''
-          && client.name.middleName is string
+          && isFilled(client.businessName)
+          && isFilled(client.phone)
+          && client.name.keys().hasAll(['firstName', 'lastName', 'middleName'])
           && client.name.keys().hasOnly(['firstName', 'lastName', 'middleName'])
-          && client.address.barangay is string
-          && client.address.city is string
-          && client.address.houseNumber is string
-          && client.address.region is string
-          && client.address.street is string
-          && client.address.keys().hasOnly(['barangay', 'city', 'houseNumber', 'region', 'street']);
+          && isFilled(client.name.firstName)
+          && isFilled(client.name.lastName)
+          && isFilled(client.name.middleName)
+          && client.address.keys().hasAll(['barangay', 'city', 'houseNumber', 'region', 'street'])
+          && client.address.keys().hasOnly(['barangay', 'city', 'houseNumber', 'region', 'street'])
+          && isFilled(client.address.barangay)
+          && isFilled(client.address.city)
+          && isFilled(client.address.houseNumber)
+          && isFilled(client.address.region)
+          && isFilled(client.address.street);
       }
 
       allow read, write: if request.auth.token.admin == true;

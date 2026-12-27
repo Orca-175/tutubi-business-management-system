@@ -1,0 +1,72 @@
+@use '../../styles/colors.scss';
+@use '../../styles/mixins.scss';
+@use '../../styles/variables.scss';
+
+.buttonContainer {
+    display: flex;
+    justify-content: center;
+}
+
+.errorMessage {
+    color: colors.$danger;
+    text-align: center;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+}
+
+.fieldGroup {
+    border: none;
+    padding: 0;
+}
+
+.fields {
+    display: grid;
+    gap: .75rem 1rem;
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.formCard {
+    @include mixins.client-card;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    width: min(32rem, 100%);
+}
+
+.groupHeading {
+    color: colors.$client-secondary;
+    font-size: 1.25rem;
+    font-weight: 500;
+    margin-bottom: .5rem;
+    padding: 0;
+}
+
+.notice {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.root {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    padding: 0 1rem 3rem;
+}
+
+.saveButton {
+    @include mixins.button-filled($background-color: colors.$client-primary);
+}
+
+.successMessage {
+    color: colors.$success;
+    text-align: center;
+}
+
+@media (max-width: 980px) {
+    .fields {
+        grid-template-columns: 1fr;
+    }
+}
