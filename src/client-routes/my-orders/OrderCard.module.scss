@@ -1,0 +1,141 @@
+@use '../../styles/colors.scss';
+@use '../../styles/mixins.scss';
+@use '../../styles/variables.scss';
+
+.cancelButton {
+    @include mixins.button-filled($background-color: colors.$danger);
+}
+
+.collapseButton {
+    @include mixins.button-outlined($color: colors.$client-primary);
+    padding: 0 .75rem;
+}
+
+.details {
+    display: flex;
+    flex-direction: column;
+    font-size: .9rem;
+    gap: .25rem;
+    padding-bottom: 1rem;
+
+    > * {
+        display: flex;
+        justify-content: space-between;
+    }
+}
+
+.divider {
+    border-color: colors.$client-border;
+}
+
+.footer {
+    display: flex;
+    justify-content: space-between;
+    padding: 1rem 0;
+}
+
+.header {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+
+    > :first-child {
+        display: flex;
+        justify-content: space-between;
+    }
+
+    > :nth-child(2) {
+        display: flex;
+        justify-content: space-between;
+    }
+}
+
+.headerPrice {
+    font-size: 1.5rem;
+}
+
+.headerStatus {
+    align-items: center;
+    display: flex;
+    font-size: 1.5rem;
+    gap: .5rem;
+
+    .statusDanger {
+        color: colors.$danger;
+    }
+
+    .statusInfo {
+        color: colors.$client-primary;
+    }
+
+    .statusSuccess {
+        color: colors.$success;
+    }
+}
+
+.itemList {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding: 1rem 0;
+}
+
+.name {
+    flex: 1;
+    font-size: 1.25rem;
+    font-weight: 500;
+}
+
+.noImage {
+    border-right: 1px solid colors.$client-border;
+    height: 6rem;
+    width: 6rem;
+}
+
+.orderCard {
+    @include mixins.client-card;
+}
+
+.orderItem {
+    @include mixins.client-card;
+    border-radius: variables.$border-radius-small;
+    display: flex;
+    overflow: hidden;
+    padding: 0;
+
+    img {
+        height: 6rem;
+    }
+
+    .productInfo {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        padding: .5rem;
+    }
+}
+
+.paymentMethodButton {
+    @include mixins.button-filled($background-color: colors.$client-primary);
+}
+
+.quantity {
+    display: flex;
+    gap: .5rem;
+}
+
+.quantityRow {
+    display: flex;
+    font-size: 1.25rem;
+    justify-content: space-between;
+}
+
+.reservationNotice {
+    font-weight: 500;
+}
+
+@media (max-width: 980px) {
+    .quantityRow {
+        font-size: 1rem;
+    }
+}
