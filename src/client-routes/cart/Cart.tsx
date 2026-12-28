@@ -7,6 +7,8 @@ import { BiListCheck, BiListMinus, BiRightArrowAlt } from 'react-icons/bi';
 import { useLocation, useNavigate } from 'react-router';
 import { getUnreserveAtMillis, isValidQuantityKg } from 'shared/helpers';
 
+import type { PaymentMethod } from '../../constants/paymentMethods';
+
 import { ConfirmDialog } from '../../components/ConfirmDialog/ConfirmDialog';
 import { getShortages, placeOrder } from '../../firebase/callable-functions/placeOrder';
 import { useCart } from '../../hooks/useCart';
@@ -16,6 +18,7 @@ import clientCommon from '../../styles/common-styles/ClientCommon.module.scss';
 import { formatBusinessDateTime, formatPeso } from '../../utils/helpers/formatting';
 import styles from './Cart.module.scss';
 import { CartItem } from './CartItem';
+import { CheckoutDetails } from './CheckoutDetails';
 
 interface CartRow {
   item: CartItemType;
@@ -24,12 +27,14 @@ interface CartRow {
   productId: string;
 }
 
-// The reserve dialog either confirms the reservation, or lists the items that
-// can't be reserved in the quantities asked for
-type ReserveDialog =
+// Reserving and checking out share one dialog. It confirms the reservation,
+// shows the checkout details, or lists the items that are short for the kind
+// of order the customer chose.
+type OrderDialog =
   | null
-  | { heldUntilMillis: number; kind: 'confirm'; }
-  | { kind: 'shortages'; shortages: Shortage[]; };
+  | { heldUntilMillis: number; kind: 'reserve'; }
+  | { isReservation: boolean; kind: 'shortages'; shortages: Shortage[]; }
+  | { kind: 'checkout'; };
 
 export function Cart() {
   const { clearCart, isLoading: isCartLoading, items, removeItem, removeItems, setItemQuantity } = useCart();
@@ -39,9 +44,11 @@ export function Cart() {
   const location = useLocation();
   const [isClearDialogOpen, setIsClearDialogOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [reserveDialog, setReserveDialog] = useState<ReserveDialog>(null);
-  const [isReserving, setIsReserving] = useState(false);
-  const [reserveErrorMessage, setReserveErrorMessage] = useState('');
+  const [orderDialog, setOrderDialog] = useState<OrderDialog>(null);
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  const [orderErrorMessage, setOrderErrorMessage] = useState('');
+  // Cash is the only method customers can choose for now
+  const [paymentMethod, setPaymentMethod] = useState<null | PaymentMethod>('cash');
 
   const productsById = new Map(products.map(product => [product.docId, product]));
 
@@ -60,12 +67,12 @@ export function Cart() {
 
   // Every item has to be a real product with a valid quantity. Stock is
   // checked when the dialog opens, so the customer is told what's short.
-  const canReserve = !isCartLoading
+  const canPlaceOrder = !isCartLoading
     && !isProductsLoading
     && rows.length > 0
     && rows.every(row => row.product && isValidQuantityKg(row.item.quantity));
 
-  function openReserveDialog() {
+  function openOrderDialog(isReservation: boolean) {
     // placeOrder copies the business name and address into the order. The
     // profile page sends the customer back here after saving.
     if (!client) {
@@ -74,54 +81,66 @@ export function Cart() {
     }
 
     // Reservations need stock that stays fresh through the hold, so their
-    // limit is the reservable quantity, not the orderable one the item
-    // messages use
+    // limit is the reservable quantity. Orders placed now use the orderable
+    // quantity, which the item messages already warn about.
     const shortages: Shortage[] = rows
-      .filter(row => row.item.quantity > row.product!.reservableQuantity)
+      .filter(row => row.item.quantity > getLimit(row.product!, isReservation))
       .map(row => ({
-        available: row.product!.reservableQuantity,
+        available: getLimit(row.product!, isReservation),
         availableToOrder: row.product!.orderableQuantity,
         productId: row.productId,
         productName: row.product!.name,
         requested: row.item.quantity,
       }));
 
-    setReserveErrorMessage('');
-    setReserveDialog(shortages.length > 0
-      ? { kind: 'shortages', shortages }
-      : { heldUntilMillis: getHeldUntilMillis(), kind: 'confirm' });
+    setOrderErrorMessage('');
+
+    if (shortages.length > 0) {
+      setOrderDialog({ isReservation, kind: 'shortages', shortages });
+    } else if (isReservation) {
+      setOrderDialog({ heldUntilMillis: getHeldUntilMillis(), kind: 'reserve' });
+    } else {
+      setOrderDialog({ kind: 'checkout' });
+    }
   }
 
-  async function reserve() {
-    setIsReserving(true);
-    setReserveErrorMessage('');
+  async function placeCartOrder(isReservation: boolean) {
+    // Reservations choose a payment method later, from My Orders
+    if (!isReservation && !paymentMethod) {
+      setOrderErrorMessage('Choose a payment method.');
+      return;
+    }
+
+    setIsPlacingOrder(true);
+    setOrderErrorMessage('');
 
     try {
       await placeOrder({
-        isReservation: true,
+        isReservation,
         items: rows.map(row => ({ productId: row.productId, quantity: row.item.quantity })),
+        ...(!isReservation && { paymentMethod: paymentMethod! }),
       });
     } catch (error) {
       // Stock can change between opening the dialog and confirming
       const shortages = getShortages(error);
 
       if (shortages) {
-        setReserveDialog({ kind: 'shortages', shortages });
+        setOrderDialog({ isReservation, kind: 'shortages', shortages });
       } else {
-        console.error('Failed to reserve:', error);
-        setReserveErrorMessage(getReserveErrorMessage(error));
+        console.error('Failed to place the order:', error);
+        setOrderErrorMessage(getOrderErrorMessage(error, isReservation));
       }
 
-      setIsReserving(false);
+      setIsPlacingOrder(false);
       return;
     }
 
-    // Only what was reserved, in case something was added in another tab
+    // Only what was ordered, in case something was added in another tab
     try {
       await removeItems(rows.map(row => row.productId));
     } catch (error) {
-      // The reservation is placed either way, so the customer is still sent on
-      console.error('Reserved, but couldn\'t remove the items from the cart:', error);
+      // The order is placed either way, so the customer is still sent on
+      console.error('Ordered, but couldn\'t remove the items from the cart:', error);
     }
 
     navigate('/my-orders');
@@ -225,16 +244,17 @@ export function Cart() {
           <div className={styles.orderButtons}>
             <button
               className={styles.reserveButton}
-              disabled={!canReserve}
-              onClick={openReserveDialog}
+              disabled={!canPlaceOrder}
+              onClick={() => openOrderDialog(true)}
               type="button"
             >
               <BiListCheck />
               Reserve Items
             </button>
-            {/* TODO: Checkout for orders placed now */}
             <button
               className={styles.checkoutButton}
+              disabled={!canPlaceOrder}
+              onClick={() => openOrderDialog(false)}
               type="button"
             >
               <BiRightArrowAlt />
@@ -259,34 +279,52 @@ export function Cart() {
       </ConfirmDialog>
 
       <ConfirmDialog
-        cancelLabel={reserveDialog?.kind === 'shortages' ? 'Back to Cart' : 'Cancel'}
-        confirmLabel={isReserving ? 'Reserving...' : 'Reserve'}
-        heading={reserveDialog?.kind === 'shortages' ? 'Some items can\'t be reserved' : 'Reserve these items?'}
-        isBusy={isReserving}
-        isOpen={reserveDialog !== null}
-        onCancel={() => setReserveDialog(null)}
-        onConfirm={reserveDialog?.kind === 'confirm' ? reserve : undefined}
+        cancelLabel={orderDialog?.kind === 'shortages' ? 'Back to Cart' : 'Cancel'}
+        confirmLabel={getConfirmLabel(orderDialog, isPlacingOrder)}
+        heading={getOrderDialogHeading(orderDialog)}
+        isBusy={isPlacingOrder}
+        isOpen={orderDialog !== null}
+        onCancel={() => setOrderDialog(null)}
+        onConfirm={orderDialog && orderDialog.kind !== 'shortages'
+          ? () => placeCartOrder(orderDialog.kind === 'reserve')
+          : undefined}
       >
-        {reserveDialog?.kind === 'shortages' && (
-          <>
-            <p>There is not enough reservable stock for the following items:</p>
-            <ul className={styles.dialogList}>
-              {reserveDialog.shortages.map(shortage => (
-                <li key={shortage.productId}>
-                  {shortage.productName}: {shortage.available} kg reservable
-                  {shortage.availableToOrder > shortage.available && ` (${shortage.availableToOrder} kg if ordered now)`}
-                </li>
-              ))}
-            </ul>
-            <p>Lower the quantities, or order these items now instead.</p>
-          </>
+        {orderDialog?.kind === 'shortages' && (
+          orderDialog.isReservation
+            ? (
+              <>
+                <p>There is not enough reservable stock for the following items:</p>
+                <ul className={styles.dialogList}>
+                  {orderDialog.shortages.map(shortage => (
+                    <li key={shortage.productId}>
+                      {shortage.productName}: {shortage.available} kg reservable
+                      {shortage.availableToOrder > shortage.available && ` (${shortage.availableToOrder} kg if ordered now)`}
+                    </li>
+                  ))}
+                </ul>
+                <p>Lower the quantities, or order these items now instead.</p>
+              </>
+            )
+            : (
+              <>
+                <p>There is not enough stock for the following items:</p>
+                <ul className={styles.dialogList}>
+                  {orderDialog.shortages.map(shortage => (
+                    <li key={shortage.productId}>
+                      {shortage.productName}: {shortage.available} kg available
+                    </li>
+                  ))}
+                </ul>
+                <p>Lower the quantities to continue.</p>
+              </>
+            )
         )}
 
-        {reserveDialog?.kind === 'confirm' && (
+        {orderDialog?.kind === 'reserve' && (
           <>
             <p>
               These items will be reserved until
-              {' '}<strong>{formatBusinessDateTime(reserveDialog.heldUntilMillis)}</strong>:
+              {' '}<strong>{formatBusinessDateTime(orderDialog.heldUntilMillis)}</strong>:
             </p>
             <ul className={styles.dialogList}>
               {rows.map(row => (
@@ -296,16 +334,32 @@ export function Cart() {
             <p>
               Select a payment method for this order in My Orders to confirm it.
             </p>
-
-            {reserveErrorMessage && (
-              <p
-                className={styles.errorMessage}
-                role="alert"
-              >
-                {reserveErrorMessage}
-              </p>
-            )}
           </>
+        )}
+
+        {orderDialog?.kind === 'checkout' && client && (
+          <CheckoutDetails
+            client={client}
+            isDisabled={isPlacingOrder}
+            lines={pricedRows.map(row => ({
+              name: row.product!.name,
+              productId: row.productId,
+              quantity: row.item.quantity,
+              total: row.product!.price * row.item.quantity,
+            }))}
+            onPaymentMethodChange={setPaymentMethod}
+            paymentMethod={paymentMethod}
+            total={total}
+          />
+        )}
+
+        {orderErrorMessage && (
+          <p
+            className={styles.errorMessage}
+            role="alert"
+          >
+            {orderErrorMessage}
+          </p>
         )}
       </ConfirmDialog>
     </section>
@@ -317,6 +371,16 @@ function getAddedAtMillis(item: CartItemType) {
   return typeof item?.addedAt?.toMillis === 'function' ? item.addedAt.toMillis() : 0;
 }
 
+function getConfirmLabel(orderDialog: OrderDialog, isPlacingOrder: boolean) {
+  if (orderDialog?.kind === 'reserve') {
+    return isPlacingOrder ? 'Reserving...' : 'Reserve';
+  } else if (orderDialog?.kind === 'checkout') {
+    return isPlacingOrder ? 'Placing Order...' : 'Place Order';
+  }
+
+  return undefined;
+}
+
 // When a reservation placed now would be released: the same midnight
 // placeOrder will store as its unreserveAt. Outside the component, since it
 // reads the clock.
@@ -325,8 +389,8 @@ function getHeldUntilMillis() {
 }
 
 // What's wrong with an item, or an empty string if nothing is. Stock is
-// compared with the orderable quantity for now, the larger of the two limits,
-// until it's decided where customers choose between ordering and reserving.
+// compared with the orderable quantity, the larger of the two limits.
+// Reserving checks the reservable quantity when its dialog opens.
 function getItemMessage(item: CartItemType, product: StorefrontProduct | undefined) {
   if (!product) {
     return 'This product is no longer available. Please remove it from your cart.';
@@ -341,13 +405,33 @@ function getItemMessage(item: CartItemType, product: StorefrontProduct | undefin
   return '';
 }
 
+// How much of a product the chosen kind of order can take
+function getLimit(product: StorefrontProduct, isReservation: boolean) {
+  return isReservation ? product.reservableQuantity : product.orderableQuantity;
+}
+
+function getOrderDialogHeading(orderDialog: OrderDialog) {
+  switch (orderDialog?.kind) {
+    case 'checkout':
+      return 'Checkout';
+    case 'reserve':
+      return 'Reserve Items';
+    case 'shortages':
+      return orderDialog.isReservation ? 'Some items can\'t be reserved' : 'Some items are short';
+    default:
+      return '';
+  }
+}
+
 // placeOrder's own messages are written for customers, for problems the cart
 // can't catch beforehand, such as a product deleted a moment ago
-function getReserveErrorMessage(error: unknown) {
+function getOrderErrorMessage(error: unknown, isReservation: boolean) {
   if (error instanceof FunctionsError
     && (error.code === 'functions/not-found' || error.code === 'functions/invalid-argument')) {
     return error.message;
   }
 
-  return 'Couldn\'t place the reservation. Please try again.';
+  return isReservation
+    ? 'Couldn\'t place the reservation. Please try again.'
+    : 'Couldn\'t place the order. Please try again.';
 }

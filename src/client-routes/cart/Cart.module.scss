@@ -23,6 +23,10 @@
 
 .checkoutButton {
     @include mixins.button-filled($background-color: colors.$client-primary);
+
+    &:disabled {
+        @include mixins.button-filled($background-color: colors.$button-disabled);
+    }
 }
 
 .clearCartButton {

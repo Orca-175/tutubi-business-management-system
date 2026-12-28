@@ -14,6 +14,7 @@ import {
 } from 'react-icons/bi';
 import { addressToString, roundKg } from 'shared/helpers';
 
+import { PAYMENT_METHOD_LABELS } from '../../constants/paymentMethods';
 import { formatBusinessDate, formatBusinessDateTime, formatPeso } from '../../utils/helpers/formatting';
 import styles from './OrderCard.module.scss';
 
@@ -32,11 +33,6 @@ const STATUS_DISPLAYS: Record<Order['status'], StatusDisplay> = {
   'Out for delivery': { className: styles.statusInfo, icon: BiSolidTruck, label: 'Out for Delivery' },
   'Received': { className: styles.statusSuccess, icon: BiCheckDouble, label: 'Delivered' },
   'Reserved': { className: styles.statusInfo, icon: BiSolidBookmark, label: 'Reserved' },
-};
-
-const PAYMENT_METHOD_LABELS: Record<NonNullable<Order['paymentMethod']>, string> = {
-  cash: 'Cash on delivery',
-  cashless: 'Cashless',
 };
 
 interface OrderLine {

@@ -6,7 +6,7 @@ export function fullNameToString(fullName: FullName) {
   }
 
   const firstName = fullName.firstName;
-  const middleInitial = fullName.middleName === '' ? [] : fullName.middleName[0];
+  const middleInitial = fullName.middleName === '' ? [] : fullName.middleName[0] + '.';
   const lastName = fullName.lastName;
 
   return `${[firstName, middleInitial, lastName].flat().join(' ')}`;

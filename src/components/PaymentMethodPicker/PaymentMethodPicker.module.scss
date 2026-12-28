@@ -1,0 +1,54 @@
+@use '../../styles/colors.scss';
+@use '../../styles/variables.scss';
+
+.legend {
+    font-weight: 500;
+    margin-bottom: .5rem;
+    padding: 0;
+}
+
+.option {
+    align-items: start;
+    border: 1px solid colors.$client-border;
+    border-radius: variables.$border-radius-small;
+    display: flex;
+    gap: .75rem;
+    padding: .5rem .75rem;
+
+    &:hover {
+        cursor: pointer;
+    }
+
+    input {
+        margin-top: .3rem;
+    }
+}
+
+.optionDescription {
+    font-size: .9rem;
+}
+
+.optionLabel {
+    font-weight: 500;
+}
+
+// Listed after .option so its border wins
+.optionSelected {
+    border-color: colors.$client-primary;
+}
+
+.optionUnavailable {
+    color: colors.$button-disabled;
+
+    &:hover {
+        cursor: default;
+    }
+}
+
+.picker {
+    border: none;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding: 0;
+}
