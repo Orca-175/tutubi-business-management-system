@@ -27,6 +27,16 @@
 
 .clearCartButton {
     @include mixins.button-outlined($color: colors.$danger);
+
+    &:disabled {
+        @include mixins.button-outlined($color: colors.$button-disabled);
+    }
+}
+
+.dialogList {
+    margin: .5rem 0;
+    margin-bottom: 1.5rem;
+    padding-left: 1.25rem;
 }
 
 .errorMessage {
@@ -49,6 +59,12 @@
     text-align: center;
 }
 
+.orderButtons {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
 .orderSummary {
     display: flex;
     flex: 1;
@@ -63,6 +79,10 @@
             text-align: right;
         }
     }
+
+    > :last-child {
+        padding-bottom: 4rem;
+    }
 }
 
 .orderSummaryCard {
@@ -73,6 +93,14 @@
 
     h2 {
         margin-bottom: 1rem;
+    }
+}
+
+.reserveButton {
+    @include mixins.button-outlined($color: colors.$client-primary);
+
+    &:disabled {
+        @include mixins.button-outlined($color: colors.$button-disabled);
     }
 }
 

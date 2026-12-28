@@ -92,9 +92,20 @@ export function useCart() {
     );
   }
 
+  // In one write, e.g. to take out what was just ordered
+  async function removeItems(productIds: string[]) {
+    if (productIds.length === 0) {
+      return;
+    }
+
+    const fieldsAndValues = productIds.flatMap(productId => [new FieldPath('items', productId), deleteField()]);
+
+    await updateDoc(getCartRef(), 'updatedAt', serverTimestamp(), ...fieldsAndValues);
+  }
+
   async function clearCart() {
     await setDoc(getCartRef(), { items: {}, updatedAt: serverTimestamp() });
   }
 
-  return { addItem, clearCart, isLoading, items, removeItem, setItemQuantity };
+  return { addItem, clearCart, isLoading, items, removeItem, removeItems, setItemQuantity };
 }

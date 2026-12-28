@@ -6,13 +6,17 @@ import styles from './ConfirmDialog.module.scss';
 interface Props {
   cancelLabel?: string;
   children: ReactNode; // The question or explanation
-  confirmLabel: string;
+  // Leave out, with onConfirm, for a dialog that only informs
+  confirmLabel?: string;
   heading: string;
+  // While the confirmed action runs: the buttons are disabled and the dialog
+  // can't be dismissed
+  isBusy?: boolean;
   // Styles the confirm button as destructive, for actions like deleting
   isDanger?: boolean;
   isOpen: boolean;
   onCancel: () => void;
-  onConfirm: () => void;
+  onConfirm?: () => void;
 }
 
 // A modal that asks the customer to confirm an action. The parent controls
@@ -23,12 +27,19 @@ export function ConfirmDialog({
   children,
   confirmLabel,
   heading,
+  isBusy = false,
   isDanger = false,
   isOpen,
   onCancel,
   onConfirm,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+
+  function cancel() {
+    if (!isBusy) {
+      onCancel();
+    }
+  }
 
   // A <dialog> is only modal when opened with showModal(), so isOpen is synced
   // to it here instead of with the open attribute
@@ -53,12 +64,12 @@ export function ConfirmDialog({
       onCancel={event => {
         // Escape would close the dialog on its own. Leave that to the parent.
         event.preventDefault();
-        onCancel();
+        cancel();
       }}
       // Clicks on the backdrop land on the dialog element itself
       onClick={event => {
         if (event.target === event.currentTarget) {
-          onCancel();
+          cancel();
         }
       }}
       ref={dialogRef}
@@ -76,18 +87,22 @@ export function ConfirmDialog({
         <div className={styles.buttons}>
           <button
             className={styles.cancelButton}
-            onClick={onCancel}
+            disabled={isBusy}
+            onClick={cancel}
             type="button"
           >
             {cancelLabel}
           </button>
-          <button
-            className={classNames(styles.confirmButton, { [styles.dangerButton]: isDanger })}
-            onClick={onConfirm}
-            type="button"
-          >
-            {confirmLabel}
-          </button>
+          {onConfirm && confirmLabel && (
+            <button
+              className={classNames(styles.confirmButton, { [styles.dangerButton]: isDanger })}
+              disabled={isBusy}
+              onClick={onConfirm}
+              type="button"
+            >
+              {confirmLabel}
+            </button>
+          )}
         </div>
       </div>
     </dialog>
