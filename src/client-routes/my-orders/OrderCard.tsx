@@ -46,12 +46,13 @@ interface OrderLine {
 
 interface Props {
   onCancel: () => void;
+  onSelectPaymentMethod: () => void;
   order: OrderData;
   // Product pictures by product ID. Orders don't store them.
   productImages: Map<string, string>;
 }
 
-export function OrderCard({ onCancel, order, productImages }: Props) {
+export function OrderCard({ onCancel, onSelectPaymentMethod, order, productImages }: Props) {
   const [isExpanded, setIsExpanded] = useState(false);
   // When the card was first shown, for checking whether a reservation is still
   // held. A hold ends at midnight, so this only matters if the page is left
@@ -156,10 +157,10 @@ export function OrderCard({ onCancel, order, productImages }: Props) {
                   </button>
                 )}
 
-                {/* TODO: Open the reservation checkout once it exists */}
                 {canAddPaymentMethod && (
                   <button
                     className={styles.paymentMethodButton}
+                    onClick={onSelectPaymentMethod}
                     type="button"
                   >
                     Select Payment Method

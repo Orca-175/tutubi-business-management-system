@@ -7,11 +7,15 @@ import { Link } from 'react-router';
 import { ACTIVE_ORDER_STATUSES, PAST_ORDER_STATUSES } from 'shared/helpers';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
+import type { PaymentMethod } from '../../constants/paymentMethods';
+
 import { ConfirmDialog } from '../../components/ConfirmDialog/ConfirmDialog';
+import { PaymentMethodPicker } from '../../components/PaymentMethodPicker/PaymentMethodPicker';
 import { db } from '../../firebase/firebase';
 import { useMyOrders } from '../../hooks/useMyOrders';
 import { useStorefrontProducts } from '../../hooks/useStorefrontProducts';
 import clientCommon from '../../styles/common-styles/ClientCommon.module.scss';
+import { formatBusinessDateTime, formatPeso } from '../../utils/helpers/formatting';
 import styles from './MyOrders.module.scss';
 import { OrderCard } from './OrderCard';
 
@@ -24,6 +28,11 @@ export function MyOrders() {
   const [hasOpenedPast, setHasOpenedPast] = useState(false);
   const [orderToCancel, setOrderToCancel] = useState<null | OrderData>(null);
   const [errorMessage, setErrorMessage] = useState('');
+  // The reservation the customer is choosing a payment method for
+  const [orderToCommit, setOrderToCommit] = useState<null | OrderData>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [isCommitting, setIsCommitting] = useState(false);
+  const [commitErrorMessage, setCommitErrorMessage] = useState('');
 
   // Active orders are few, so they're all loaded, which also gives their
   // count. Past orders keep growing, so they're loaded a page at a time, and
@@ -54,6 +63,30 @@ export function MyOrders() {
     } catch (error) {
       console.error('Failed to cancel the order:', error);
       setErrorMessage('Couldn\'t cancel the order. It may have been confirmed already. Please refresh and try again.');
+    }
+  }
+
+  function openPaymentMethodDialog(order: OrderData) {
+    setOrderToCommit(order);
+    setPaymentMethod('cash');
+    setCommitErrorMessage('');
+  }
+
+  // Choosing a payment method turns a reservation into an order for the shop
+  // to confirm. The security rules only allow it once, and only while the
+  // reservation is still held.
+  async function commitToReservation(order: OrderData) {
+    setIsCommitting(true);
+    setCommitErrorMessage('');
+
+    try {
+      await updateDoc(doc(db, collections.orders, order.docId), { paymentMethod });
+      setOrderToCommit(null);
+    } catch (error) {
+      console.error('Failed to set the payment method:', error);
+      setCommitErrorMessage('Couldn\'t confirm the reservation. It may have ended or been cancelled. Please refresh and try again.');
+    } finally {
+      setIsCommitting(false);
     }
   }
 
@@ -110,6 +143,7 @@ export function MyOrders() {
             <OrderCard
               key={order.docId}
               onCancel={() => setOrderToCancel(order)}
+              onSelectPaymentMethod={() => openPaymentMethodDialog(order)}
               order={order}
               productImages={productImages}
             />
@@ -147,6 +181,59 @@ export function MyOrders() {
         {orderToCancel?.status === 'Reserved'
           ? 'The quantities set aside for this reservation will be released. You can\'t undo this.'
           : 'The shop won\'t prepare this order. You can\'t undo this.'}
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        confirmLabel={isCommitting ? 'Confirming...' : 'Confirm Order'}
+        heading="Select Payment Method"
+        isBusy={isCommitting}
+        isOpen={orderToCommit !== null}
+        onCancel={() => setOrderToCommit(null)}
+        onConfirm={() => {
+          if (orderToCommit) {
+            commitToReservation(orderToCommit);
+          }
+        }}
+      >
+        {orderToCommit && (
+          <div className={styles.reservationMessage}>
+            <div className={styles.detailLines}>
+              <div>
+                <span>
+                  Order Total:
+                </span>
+                <span>
+                  {formatPeso(orderToCommit.totalRevenue)}
+                </span>
+              </div>
+              {orderToCommit.unreserveAt && (
+                <div>
+                  <span>
+                    Reserved Until:
+                  </span>
+                  <span>
+                    {formatBusinessDateTime(orderToCommit.unreserveAt.toMillis())}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <PaymentMethodPicker
+              isDisabled={isCommitting}
+              onChange={setPaymentMethod}
+              value={paymentMethod}
+            />
+
+            {commitErrorMessage && (
+              <p
+                className={styles.errorMessage}
+                role="alert"
+              >
+                {commitErrorMessage}
+              </p>
+            )}
+          </div>
+        )}
       </ConfirmDialog>
     </section>
   );
