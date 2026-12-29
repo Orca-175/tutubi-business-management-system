@@ -1,0 +1,48 @@
+@use 'sass:color';
+
+@use '../../styles/colors.scss';
+@use '../../styles/mixins.scss';
+@use '../../styles/variables.scss';
+
+.fullWidth {
+    grid-column: 1 / -1;
+}
+
+.input {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+
+    > input[type="number"], input[type="text"], select {
+        width: 8rem;
+    }
+
+    > textarea {
+        box-sizing: border-box;
+        width: 100%;
+    }
+
+    > textarea {
+        border: 1px solid colors.$border;
+        border-radius: variables.$border-radius-small;
+        font: inherit;
+        resize: vertical;
+    }
+}
+
+input[type="file"] {
+    display: none;
+}
+
+.pictureInput {
+    @include mixins.button-filled;
+}
+
+.picturePreview {
+    align-self: center;
+    border: 1px solid colors.$border;
+    border-radius: variables.$border-radius-small;
+    height: 8rem;
+    object-fit: cover;
+    width: 12rem;
+}

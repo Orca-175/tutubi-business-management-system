@@ -6,9 +6,11 @@ import { BiChevronLeft, BiChevronRight, BiMinus, BiPlus } from 'react-icons/bi';
 import common from '../styles/common-styles/AdminCommon.module.scss';
 
 interface Props {
+  // Dialog the New button opens. Use onNew instead if it isn't always rendered.
   addFormRef?: RefObject<HTMLDialogElement>;
   isDeleteMode: boolean;
   isMoreExpanded: boolean;
+  onNew?: () => void;
   setIsDeleteMode: Dispatch<SetStateAction<boolean>>;
   setIsMoreExpanded: Dispatch<SetStateAction<boolean>>;
 }
@@ -17,6 +19,7 @@ export function TableCardButtons({
   addFormRef,
   isDeleteMode,
   isMoreExpanded,
+  onNew,
   setIsDeleteMode,
   setIsMoreExpanded,
 }: Props) {
@@ -60,10 +63,10 @@ export function TableCardButtons({
       </div>
 
       <div>
-        {addFormRef &&
+        {(addFormRef || onNew) &&
           <button
             className={common.newButton}
-            onClick={() => addFormRef.current.showModal()}
+            onClick={onNew ?? (() => addFormRef.current.showModal())}
           >
             <BiPlus /> New
           </button>

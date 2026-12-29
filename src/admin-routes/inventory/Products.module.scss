@@ -1,0 +1,11 @@
+@use '../../styles/colors.scss';
+@use '../../styles/variables.scss';
+
+.picture {
+    border: 1px solid colors.$border;
+    border-radius: variables.$border-radius-small;
+    display: block;
+    height: 3rem;
+    object-fit: cover;
+    width: 4.5rem;
+}
