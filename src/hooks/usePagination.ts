@@ -1,4 +1,5 @@
 import {
+  and,
   collection,
   endBefore,
   type FirestoreDataConverter,
@@ -7,8 +8,8 @@ import {
   limitToLast,
   orderBy,
   query,
-  QueryConstraint,
   type QueryDocumentSnapshot,
+  type QueryFilterConstraint,
   startAfter,
   startAt,
 } from 'firebase/firestore';
@@ -59,15 +60,15 @@ export function usePagination<T>(
     orderByString: string,
     orderByDirection: 'asc' | 'desc',
     pageNumber: number,
-    queryConstraints: QueryConstraint[] = [],
+    filterConstraints: QueryFilterConstraint[] = [],
   ) {
     const docs = (await getDocs(query(
       collection(db, collectionString)
         .withConverter(converter),
+        and(...filterConstraints),
         limit(itemsPerPage + 1),
         orderBy(orderByString, orderByDirection),
         startAt(pageStack[pageNumber - 1]),
-        ...queryConstraints,
     ))).docs;
     const nextPageExists = docs.length > itemsPerPage;
 
@@ -85,15 +86,15 @@ export function usePagination<T>(
   async function handlePrevBtnClick(
     orderByString: string,
     orderByDirection: 'asc' | 'desc',
-    queryConstraints: QueryConstraint[] = [],
+    filterConstraints: QueryFilterConstraint[] = [],
   ) {
     const docs = (await getDocs(query(
       collection(db, collectionString)
         .withConverter(converter),
+        and(...filterConstraints),
         limitToLast(itemsPerPage),
         orderBy(orderByString, orderByDirection),
         endBefore(currentStartDoc),
-        ...queryConstraints,
     ))).docs;
 
     const data = docs.map(doc => ({ docId: doc.id, ...doc.data() }));
@@ -106,15 +107,15 @@ export function usePagination<T>(
   async function handleNextBtnClick(
     orderByString: string,
     orderByDirection: 'asc' | 'desc',
-    queryConstraints: QueryConstraint[] = [],
+    filterConstraints: QueryFilterConstraint[] = [],
   ) {
     const docs = (await getDocs(query(
       collection(db, collectionString)
         .withConverter(converter),
+        and(...filterConstraints),
         limit(itemsPerPage + 1),
         orderBy(orderByString, orderByDirection),
         startAfter(currentEndDoc),
-        ...queryConstraints,
     ))).docs;
     const nextPageExists = docs.length > itemsPerPage;
 

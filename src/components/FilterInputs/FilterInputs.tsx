@@ -14,7 +14,7 @@ export function FilterSelectInput({
   filterFieldValues: FilterFieldValues;
   id: string;
   label: string;
-  options: (boolean | number | string)[];
+  options: readonly (boolean | number | string)[];
   setFilterFieldValues: (filterFieldValues: FilterFieldValues) => void;
 }) {
   const stringOptions = options?.map(option => String(option)).sort();

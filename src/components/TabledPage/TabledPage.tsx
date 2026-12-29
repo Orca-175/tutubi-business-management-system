@@ -43,6 +43,7 @@ export function TabledPage<T>({
   }, []);
 
   const {
+    baseConstraints,
     filters,
     itemsPerPage,
     orderByDirection,
@@ -91,6 +92,7 @@ export function TabledPage<T>({
         setIsLoading,
         initPagination,
         startAtDocId,
+        baseConstraints,
       );
 
       getFilterFieldOptions(collectionString, setFilterFieldOptions);
@@ -98,7 +100,7 @@ export function TabledPage<T>({
       refreshData<T>(
         collectionString,
         getConverter(),
-        [...queryConstraints, ...rangeQueryConstraints],
+        [...baseConstraints, ...queryConstraints, ...rangeQueryConstraints],
         itemsPerPage,
         orderByField,
         orderByDirection,
@@ -107,6 +109,7 @@ export function TabledPage<T>({
       );
     }
   }, [
+    baseConstraints,
     collectionString,
     getConverter,
     initPagination,
@@ -120,6 +123,9 @@ export function TabledPage<T>({
     setFilterFieldOptions,
     startAtDocId,
   ]);
+
+  // Every page has to be loaded with the same filters as the first one
+  const pageConstraints = [...baseConstraints, ...queryConstraints, ...rangeQueryConstraints];
 
   return (
     <>
@@ -173,7 +179,7 @@ export function TabledPage<T>({
                             id={deepestField}
                             key={filter.field + filter.type}
                             label={filter.label}
-                            options={filterFieldOptions[deepestField]}
+                            options={filter.options ?? filterFieldOptions[deepestField]}
                             setFilterFieldValues={setFilterFieldValues}
                           />
                         );
@@ -237,9 +243,9 @@ export function TabledPage<T>({
       <PaginationButtons
         currentStartDocId={currentStartDocId}
         getFilteredPageStack={getFilteredPageStack}
-        handleNextBtnClick={handleNextBtnClick}
-        handlePageBtnClick={handlePageBtnClick}
-        handlePrevBtnClick={handlePrevBtnClick}
+        handleNextBtnClick={(field, direction) => handleNextBtnClick(field, direction, pageConstraints)}
+        handlePageBtnClick={(field, direction, pageNumber) => handlePageBtnClick(field, direction, pageNumber, pageConstraints)}
+        handlePrevBtnClick={(field, direction) => handlePrevBtnClick(field, direction, pageConstraints)}
         nextPageExists={nextPageExists}
         orderByDirection={orderByDirection}
         orderByString={orderByField}

@@ -207,11 +207,10 @@
 .toggleFiltersButton {
     @include mixins.button-ghost;
     align-items: center;
-    align-self: center;
     box-sizing: border-box;
-    display: flex;
     font-size: 1.17rem;
     gap: .5rem;
+    justify-content: start;
     margin-bottom: .5rem;
     width: 100%;
 }

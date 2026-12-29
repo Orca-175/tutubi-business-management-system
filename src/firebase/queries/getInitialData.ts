@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 
 import {
+  and,
   collection,
   doc,
   type FirestoreDataConverter,
@@ -9,8 +10,9 @@ import {
   limit,
   orderBy,
   query,
-  type QueryConstraint,
   QueryDocumentSnapshot,
+  type QueryFilterConstraint,
+  type QueryNonFilterConstraint,
   startAt,
 } from 'firebase/firestore';
 
@@ -36,8 +38,9 @@ export async function getInitialData<T>(
     nextPageExists: boolean,
   ) => void,
   startAtDocId?: string,
+  baseConstraints: QueryFilterConstraint[] = [],
 ) {
-  const cursorConstraints: QueryConstraint[] = [];
+  const cursorConstraints: QueryNonFilterConstraint[] = [];
 
   if (startAtDocId) {
     const startAtDoc = await getDoc(doc(db, collectionString, startAtDocId));
@@ -50,6 +53,7 @@ export async function getInitialData<T>(
   const docs = (await getDocs(query(
     collection(db, collectionString)
       .withConverter(converter),
+    and(...baseConstraints),
     limit(itemsPerPage + 1),
     orderBy(orderByString, orderByDirection),
     ...cursorConstraints,
