@@ -18,7 +18,11 @@
     @include mixins.button-filled($background-color: colors.$client-primary);
 }
 
-// Listed after .confirmButton so it wins when both apply
+// The modifiers are listed after .confirmButton so they win when both apply
+.adminConfirmButton {
+    @include mixins.button-filled;
+}
+
 .dangerButton {
     @include mixins.button-filled($background-color: colors.$danger);
 }
@@ -43,6 +47,12 @@
     &::backdrop {
         background-color: color.scale(colors.$modal-background, $alpha: -50%);
     }
+}
+
+// Listed after .dialog so it wins
+.adminDialog {
+    background-color: colors.$neutral-0;
+    border-color: colors.$border;
 }
 
 .heading {

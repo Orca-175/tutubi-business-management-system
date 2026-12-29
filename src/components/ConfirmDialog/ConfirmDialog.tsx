@@ -17,9 +17,11 @@ interface Props {
   isOpen: boolean;
   onCancel: () => void;
   onConfirm?: () => void;
+  // Which side of the site it's shown on, for its colors
+  theme?: 'admin' | 'client';
 }
 
-// A modal that asks the customer to confirm an action. The parent controls
+// A modal that asks the user to confirm an action. The parent controls
 // whether it's open: confirming or cancelling (including with Escape or a
 // click outside) only calls the handlers, which should set isOpen to false.
 export function ConfirmDialog({
@@ -32,6 +34,7 @@ export function ConfirmDialog({
   isOpen,
   onCancel,
   onConfirm,
+  theme = 'client',
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -60,7 +63,7 @@ export function ConfirmDialog({
   return (
     <dialog
       aria-labelledby="confirm-dialog-heading"
-      className={styles.dialog}
+      className={classNames(styles.dialog, { [styles.adminDialog]: theme === 'admin' })}
       onCancel={event => {
         // Escape would close the dialog on its own. Leave that to the parent.
         event.preventDefault();
@@ -95,7 +98,10 @@ export function ConfirmDialog({
           </button>
           {onConfirm && confirmLabel && (
             <button
-              className={classNames(styles.confirmButton, { [styles.dangerButton]: isDanger })}
+              className={classNames(styles.confirmButton, {
+                [styles.adminConfirmButton]: theme === 'admin',
+                [styles.dangerButton]: isDanger,
+              })}
               disabled={isBusy}
               onClick={onConfirm}
               type="button"
