@@ -239,8 +239,8 @@ function validateArguments({ isReservation, items, paymentMethod }: Arguments) {
     throw new HttpsError('invalid-argument', 'A reservation\'s payment method is chosen when the customer follows through.');
   }
 
-  if (!isReservation && paymentMethod !== 'cash' && paymentMethod !== 'cashless') {
-    throw new HttpsError('invalid-argument', 'Choose a payment method of cash or cashless.');
+  if (!isReservation && paymentMethod !== 'Cash on delivery' && paymentMethod !== 'Cashless') {
+    throw new HttpsError('invalid-argument', 'Choose a payment method of cash on delivery or cashless.');
   }
 
   if (!Array.isArray(items) || items.length === 0) {

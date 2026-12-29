@@ -1,19 +1,19 @@
 import classNames from 'classnames';
 import { useId } from 'react';
 
-import { IS_CASHLESS_AVAILABLE, PAYMENT_METHOD_LABELS, type PaymentMethod } from '../../constants/paymentMethods';
+import { IS_CASHLESS_AVAILABLE, type PaymentMethod } from '../../constants/paymentMethods';
 import styles from './PaymentMethodPicker.module.scss';
 
 const OPTIONS: { description: string; isAvailable: boolean; method: PaymentMethod; }[] = [
   {
     description: 'Pay in cash when your order arrives.',
     isAvailable: true,
-    method: 'cash',
+    method: 'Cash on delivery',
   },
   {
     description: IS_CASHLESS_AVAILABLE ? 'Pay online before your order is delivered.' : 'Not available yet.',
     isAvailable: IS_CASHLESS_AVAILABLE,
-    method: 'cashless',
+    method: 'Cashless',
   },
 ];
 
@@ -53,7 +53,7 @@ export function PaymentMethodPicker({ isDisabled = false, onChange, value }: Pro
             value={option.method}
           />
           <div>
-            <div className={styles.optionLabel}>{PAYMENT_METHOD_LABELS[option.method]}</div>
+            <div className={styles.optionLabel}>{option.method}</div>
             <div className={styles.optionDescription}>{option.description}</div>
           </div>
         </label>

@@ -14,7 +14,6 @@ import {
 } from 'react-icons/bi';
 import { addressToString, roundKg } from 'shared/helpers';
 
-import { PAYMENT_METHOD_LABELS } from '../../constants/paymentMethods';
 import { formatBusinessDate, formatBusinessDateTime, formatPeso } from '../../utils/helpers/formatting';
 import styles from './OrderCard.module.scss';
 
@@ -129,7 +128,7 @@ export function OrderCard({ onCancel, onSelectPaymentMethod, order, productImage
             <div>
               Payment:
               <span>
-                {order.paymentMethod ? PAYMENT_METHOD_LABELS[order.paymentMethod] : 'Not Selected'}
+                {order.paymentMethod ?? 'Not Selected'}
                 {' | '}
                 {order.paymentStatus}
               </span>

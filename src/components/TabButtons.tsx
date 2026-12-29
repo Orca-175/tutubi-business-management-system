@@ -1,20 +1,21 @@
-import type { Dispatch, SetStateAction } from 'react';
-
 import classNames from 'classnames';
 
 import adminCommon from '../styles/common-styles/AdminCommon.module.scss';
 
-interface Props {
-  setTab: Dispatch<SetStateAction<string>>;
-  tab: string;
-  tabs: string[];
+interface Props<T extends string> {
+  // Number shown beside a tab's name, for the tabs that have one
+  counts?: Partial<Record<T, number>>;
+  setTab: (tab: T) => void;
+  tab: T;
+  tabs: T[];
 }
 
-export function TabButtons({
+export function TabButtons<T extends string>({
+  counts,
   setTab,
   tab,
   tabs,
-}: Props) {
+}: Props<T>) {
   return (
     <>
       <div className={adminCommon.tabButtons}>
@@ -26,7 +27,7 @@ export function TabButtons({
               setTab(tabName);
             }}
           >
-            {tabName}
+            {tabName}{counts?.[tabName] !== undefined && ` (${counts[tabName]})`}
           </button>
         ))}
       </div>
@@ -35,4 +36,3 @@ export function TabButtons({
     </>
   );
 }
-

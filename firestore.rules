@@ -130,7 +130,7 @@ service cloud.firestore {
         return changesOnly(['paymentMethod'])
           && resource.data.status == 'Reserved'
           && !('paymentMethod' in resource.data)
-          && request.resource.data.paymentMethod in ['cash', 'cashless']
+          && request.resource.data.paymentMethod in ['Cash on delivery', 'Cashless']
           && request.time < resource.data.unreserveAt;
       }
 
@@ -141,8 +141,8 @@ service cloud.firestore {
         let to = request.resource.data.status;
 
         // Cash is collected on delivery, but cashless orders are paid up front
-        let isReadyToProceed = resource.data.get('paymentMethod', '') == 'cash'
-          || (resource.data.get('paymentMethod', '') == 'cashless' && resource.data.paymentStatus == 'Paid');
+        let isReadyToProceed = resource.data.get('paymentMethod', '') == 'Cash on delivery'
+          || (resource.data.get('paymentMethod', '') == 'Cashless' && resource.data.paymentStatus == 'Paid');
 
         return (changesOnly(['status']) && (
             (isReadyToProceed && from in ['New', 'Reserved'] && to == 'Confirmed')

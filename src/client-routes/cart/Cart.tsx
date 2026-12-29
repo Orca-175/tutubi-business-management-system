@@ -48,7 +48,7 @@ export function Cart() {
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [orderErrorMessage, setOrderErrorMessage] = useState('');
   // Cash is the only method customers can choose for now
-  const [paymentMethod, setPaymentMethod] = useState<null | PaymentMethod>('cash');
+  const [paymentMethod, setPaymentMethod] = useState<null | PaymentMethod>('Cash on delivery');
 
   const productsById = new Map(products.map(product => [product.docId, product]));
 

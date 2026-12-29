@@ -46,10 +46,10 @@ export interface Order extends FirestoreDocument {
   // How the customer pays. Unset only on a reservation the customer hasn't
   // committed to yet. Setting it is how they follow through.
   //
-  // 'cash': Paid in cash on delivery
+  // 'Cash on delivery': Paid in cash when the order arrives
   //
-  // 'cashless': Paid online through a payment provider
-  paymentMethod?: 'cash' | 'cashless';
+  // 'Cashless': Paid online through a payment provider
+  paymentMethod?: 'Cash on delivery' | 'Cashless';
 
   // 'Paid': Customer has fully paid for the order
   //

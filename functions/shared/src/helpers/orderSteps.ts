@@ -35,6 +35,6 @@ export function isOrderStepAllowed(order: StepFields, step: OrderStep): boolean 
 
   // Cash is collected on delivery, but cashless orders are paid up front. A
   // reservation without a payment method is still waiting on the customer.
-  return order.paymentMethod === 'cash' ||
-    (order.paymentMethod === 'cashless' && order.paymentStatus === 'Paid');
+  return order.paymentMethod === 'Cash on delivery' ||
+    (order.paymentMethod === 'Cashless' && order.paymentStatus === 'Paid');
 }

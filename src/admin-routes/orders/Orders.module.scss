@@ -1,0 +1,8 @@
+// Wraps long addresses, so they don't make the table too wide
+.address {
+    max-width: 12rem;
+}
+
+.contactPerson {
+    font-size: .875rem;
+}

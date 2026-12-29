@@ -30,7 +30,7 @@ export function MyOrders() {
   const [errorMessage, setErrorMessage] = useState('');
   // The reservation the customer is choosing a payment method for
   const [orderToCommit, setOrderToCommit] = useState<null | OrderData>(null);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Cash on delivery');
   const [isCommitting, setIsCommitting] = useState(false);
   const [commitErrorMessage, setCommitErrorMessage] = useState('');
 
@@ -68,7 +68,7 @@ export function MyOrders() {
 
   function openPaymentMethodDialog(order: OrderData) {
     setOrderToCommit(order);
-    setPaymentMethod('cash');
+    setPaymentMethod('Cash on delivery');
     setCommitErrorMessage('');
   }
 
