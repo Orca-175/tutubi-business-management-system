@@ -134,9 +134,37 @@ service cloud.firestore {
           && request.time < resource.data.unreserveAt;
       }
 
-      allow read, write: if request.auth.token.admin == true;
+      // The steps the business can take. These match orderSteps.ts in the
+      // shared package, so a change here has to be made there too.
+      function isTakingStep() {
+        let from = resource.data.status;
+        let to = request.resource.data.status;
 
-      // Customers can't create orders directly. placeOrder does it for them, so
+        // Cash is collected on delivery, but cashless orders are paid up front
+        let isReadyToProceed = resource.data.get('paymentMethod', '') == 'cash'
+          || (resource.data.get('paymentMethod', '') == 'cashless' && resource.data.paymentStatus == 'Paid');
+
+        return (changesOnly(['status']) && (
+            (isReadyToProceed && from in ['New', 'Reserved'] && to == 'Confirmed')
+            || (isReadyToProceed && from == 'Confirmed' && to == 'Out for delivery')
+            // Paid orders would need a refund, which isn't supported yet
+            || (resource.data.paymentStatus == 'Unpaid'
+              && from in ['New', 'Reserved', 'Confirmed', 'Out for delivery']
+              && to == 'Cancelled')
+          ))
+          // A received order is always paid
+          || (changesOnly(['paymentStatus', 'status'])
+            && isReadyToProceed
+            && from == 'Out for delivery'
+            && to == 'Received'
+            && request.resource.data.paymentStatus == 'Paid');
+      }
+
+      // Orders are never deleted, only cancelled, so there's always a record
+      allow read: if request.auth.token.admin == true;
+      allow update: if request.auth.token.admin == true && isTakingStep();
+
+      // Nobody can create orders directly. placeOrder does it for customers, so
       // that prices and stock are worked out on the server. Other than
       // cancelling, only the business changes an order's status.
       allow read: if isCustomer();
