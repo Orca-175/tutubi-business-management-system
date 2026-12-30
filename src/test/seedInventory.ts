@@ -15,12 +15,15 @@
 // if a seeded purchase already exists (see assertInventoryNotSeeded).
 import type { InventoryEntry, InventorySummary, Purchase, SupplyOrder } from 'shared/interfaces/firestore-collections';
 
+import { initializeApp } from 'firebase/app';
 import {
   addDoc,
   collection,
+  connectFirestoreEmulator,
   doc,
   getDoc,
   getDocs,
+  getFirestore,
   limit,
   query,
   Timestamp,
@@ -32,7 +35,7 @@ import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 import { addSupplyOrderToInventory } from '../firebase/callable-functions/addSupplyOrderToInventory';
 import { getCollectionConverter } from '../firebase/converters/collectionConverter';
-import { db } from '../firebase/firebase';
+import { app, db } from '../firebase/firebase';
 import { SEED_PRODUCTS } from './seedProducts';
 import { SEED_SUPPLIERS } from './seedSuppliers';
 
@@ -135,6 +138,11 @@ export async function seedInventory() {
 }
 
 async function backdateNearExpiryBatch(batchNumber: string) {
+  // The security rules only let staff change a batch's status, so this one
+  // change skips them, using the emulator's owner token
+  const ownerDb = getFirestore(initializeApp(app.options, 'seed-owner'));
+  connectFirestoreEmulator(ownerDb, 'localhost', 8080, { mockUserToken: 'owner' });
+
   const entrySnaps = await getDocs(query(
     collection(db, collections.inventory).withConverter(getCollectionConverter<InventoryEntry>()),
     where('batchNumber', '==', batchNumber),
@@ -146,7 +154,7 @@ async function backdateNearExpiryBatch(batchNumber: string) {
     const expiresAt = Timestamp.fromMillis(getExpiresAtMillis(Date.now(), NEAR_EXPIRY.daysLeft));
 
     // Only the dates change, so writeInventorySummaries leaves the summary as is
-    await updateDoc(entrySnap.ref, {
+    await updateDoc(doc(ownerDb, collections.inventory, entrySnap.id), {
       createdAt: Timestamp.fromMillis(expiresAt.toMillis() - shelfLife * DAY_MS),
       expiresAt,
     });

@@ -90,7 +90,23 @@ service cloud.firestore {
     }
 
     match /inventory/{inventoryEntryId} {
-      allow read, write: if request.auth.token.admin == true;
+      // Staff can only change a batch's status, and only while none of it is
+      // set aside for orders. Functions handle the quantities. This matches
+      // changeBatchStatus.ts, so a change here has to be made there too.
+      function isChangingStatus() {
+        let from = resource.data.status;
+        let to = request.resource.data.status;
+
+        return changesOnly(['status'])
+          && from in ['Active', 'Discarded', 'Spoiled']
+          && (to in ['Discarded', 'Spoiled'] || (to == 'Active' && request.time < resource.data.expiresAt))
+          // Increments can leave something like 1e-15 instead of 0
+          && resource.data.outgoingQuantity + resource.data.reservedQuantity < 0.001;
+      }
+
+      // Batches are never deleted, only discarded, so there's always a record
+      allow read, create: if request.auth.token.admin == true;
+      allow update: if request.auth.token.admin == true && isChangingStatus();
     }
 
     // Public, so visitors can see what's in stock before signing in
