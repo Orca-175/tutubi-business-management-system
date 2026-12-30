@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import { doc, runTransaction, Timestamp } from 'firebase/firestore';
 import { Fragment, useContext, useState } from 'react';
 import { BiCheck, BiCheckDouble, BiChevronDown, BiChevronRight, BiChevronUp, BiError, BiSolidBarcode, BiSolidCylinder } from 'react-icons/bi';
+import { roundKg } from 'shared/helpers';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 import type { FilterConfig } from '../../interfaces/FilterConfig';
@@ -18,6 +19,7 @@ import { useMutableTableData } from '../../hooks/useMutableTableData';
 import { useTabledPage } from '../../hooks/useTabledPage';
 import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
 import adminModals from '../../styles/common-styles/AdminModals.module.scss';
+import { AddToInventoryDialog } from './AddToInventoryDialog';
 import { FlagErrorForm, type ItemToFlag } from './FlagErrorForm';
 
 interface SupplyOrdersProps {
@@ -66,10 +68,12 @@ export function SupplyOrders({ onGoToYield }: SupplyOrdersProps) {
         filterConfig={filterConfig}
         setData={setSupplyOrdersData}
       >
-        <SupplyOrdersTable
-          onGoToYield={onGoToYield}
-          supplyOrdersData={supplyOrdersData}
-        />
+        <div className={adminCommon.tableContainer}>
+          <SupplyOrdersTable
+            onGoToYield={onGoToYield}
+            supplyOrdersData={supplyOrdersData}
+          />
+        </div>
       </TabledPage>
     </TabledPageContext>
   );
@@ -81,6 +85,8 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
 
   // Error from the last table action, shown above the table
   const [actionMessage, setActionMessage] = useState<FormMessage>({ message: '', type: '' });
+
+  const [orderToAdd, setOrderToAdd] = useState<null | SupplyOrderData>(null);
 
   const { refreshPage } = useContext(TabledPageContext);
 
@@ -203,7 +209,7 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
           batchNumber: supplyOrder.batchNumber,
           costRatio: 0,
           createdAt: Timestamp.now(),
-          inputQuantity: supplyOrder.itemList.reduce((sum, item) => sum + item.quantity, 0),
+          inputQuantity: roundKg(supplyOrder.itemList.reduce((sum, item) => sum + item.quantity, 0)),
           inputTotal: supplyOrder.total,
           isAddedToInventory: false,
           purchaseNumber: supplyOrder.purchaseNumber,
@@ -332,7 +338,7 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
                       onClick={event => {
                         event.preventDefault();
 
-                        addOrderToInventory(supplyOrder.docId, supplyOrder.purchaseNumber);
+                        setOrderToAdd(supplyOrder);
                       }}
                     >
                       <BiSolidCylinder />
@@ -452,6 +458,15 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
         })}
       </tbody>
       </table>
+
+      {orderToAdd &&
+        <AddToInventoryDialog
+          items={orderToAdd.itemList}
+          onAdd={() => addOrderToInventory(orderToAdd.docId, orderToAdd.purchaseNumber)}
+          onClose={() => setOrderToAdd(null)}
+          purchaseNumber={orderToAdd.purchaseNumber}
+        />
+      }
 
       {itemToFlag &&
         <FlagErrorForm

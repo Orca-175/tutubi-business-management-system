@@ -4,6 +4,7 @@ import type { Product, ProductData, YieldEntry, YieldEntryData } from 'shared/in
 import classNames from 'classnames';
 import { collection, doc, getDocs, orderBy, query, runTransaction } from 'firebase/firestore';
 import { Fragment, useContext, useEffect, useState } from 'react';
+import { roundKg } from 'shared/helpers';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 import type { FormMessage } from '../../interfaces/FormMessage';
@@ -148,8 +149,8 @@ export function EditYieldForm({
 
             const result = calculateYield(inputQuantity, inputTotal, outputs);
 
-            if (result.totalYielded > inputQuantity) {
-              throw new Error(`The yielded products weigh more than the ${inputQuantity} kg purchased.`);
+            if (result.wasteQuantity < 0) {
+              throw new Error(`The yielded products weigh more than the ${roundKg(inputQuantity)} kg purchased.`);
             }
 
             if (result.costRatio === null) {
@@ -323,7 +324,7 @@ function calculateYield(
   inputTotal: number,
   outputs: { quantity: number; sellingPrice: number }[],
 ) {
-  const totalYielded = outputs.reduce((sum, output) => sum + output.quantity, 0);
+  const totalYielded = roundKg(outputs.reduce((sum, output) => sum + output.quantity, 0));
   const totalSellableValue = outputs.reduce(
     (sum, output) => sum + output.quantity * output.sellingPrice,
     0,
@@ -338,7 +339,7 @@ function calculateYield(
       costRatio === null ? null : round(output.sellingPrice * costRatio),
     ),
     totalYielded,
-    wasteQuantity: inputQuantity - totalYielded,
+    wasteQuantity: roundKg(inputQuantity - totalYielded), // Negative if too much was yielded
     yieldPercentage: inputQuantity > 0 ? (totalYielded / inputQuantity) * 100 : 0,
   };
 }

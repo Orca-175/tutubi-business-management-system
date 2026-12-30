@@ -13,7 +13,6 @@ import {
 } from '../../firebase/mutations/changeBatchStatus';
 import { useActiveOrders } from '../../hooks/useActiveOrders';
 import adminModals from '../../styles/common-styles/AdminModals.module.scss';
-import { formatPeso } from '../../utils/helpers/formatting';
 import styles from './BatchStatusDialog.module.scss';
 
 interface Props {

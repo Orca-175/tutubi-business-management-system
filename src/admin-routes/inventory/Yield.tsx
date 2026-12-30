@@ -18,6 +18,7 @@ import { useMutableTableData } from '../../hooks/useMutableTableData';
 import { useTabledPage } from '../../hooks/useTabledPage';
 import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
 import adminModals from '../../styles/common-styles/AdminModals.module.scss';
+import { AddToInventoryDialog } from './AddToInventoryDialog';
 import { EditYieldForm } from './EditYieldForm';
 
 interface YieldProps {
@@ -92,6 +93,8 @@ function YieldTable({ tabCursor, yieldEntriesData }: YieldTableProps) {
   // Error from the last table action, shown above the table
   const [actionMessage, setActionMessage] = useState<FormMessage>({ message: '', type: '' });
 
+  const [yieldToAdd, setYieldToAdd] = useState<null | YieldEntryData>(null);
+
   const { refreshPage } = useContext(TabledPageContext);
 
   // Creates an inventory entry for each yielded product, with the priceCost
@@ -149,7 +152,8 @@ function YieldTable({ tabCursor, yieldEntriesData }: YieldTableProps) {
             throw new Error(`${item.productName} no longer exists as a product.`);
           }
 
-          const { shelfLife } = productSnap.data();
+          // The product may have been renamed since, so its current name is used
+          const { name, shelfLife } = productSnap.data();
 
           // Shelf life counts from the day the stock is added to the inventory
           const expiresAt = Timestamp.fromMillis(getExpiresAtMillis(createdAt.toMillis(), shelfLife));
@@ -162,7 +166,7 @@ function YieldTable({ tabCursor, yieldEntriesData }: YieldTableProps) {
             outgoingQuantity: 0,
             priceCost: item.priceCost,
             productId: item.productId,
-            productName: item.productName,
+            productName: name,
             reservedQuantity: 0,
             shelfLife,
             status: 'Active',
@@ -282,7 +286,7 @@ function YieldTable({ tabCursor, yieldEntriesData }: YieldTableProps) {
                       onClick={event => {
                         event.preventDefault();
 
-                        addYieldToInventory(yieldEntry.docId, yieldEntry.purchaseNumber);
+                        setYieldToAdd(yieldEntry);
                       }}
                     >
                       <BiSolidCylinder />
@@ -342,6 +346,15 @@ function YieldTable({ tabCursor, yieldEntriesData }: YieldTableProps) {
         })}
       </tbody>
       </table>
+
+      {yieldToAdd &&
+        <AddToInventoryDialog
+          items={yieldToAdd.yieldList}
+          onAdd={() => addYieldToInventory(yieldToAdd.docId, yieldToAdd.purchaseNumber)}
+          onClose={() => setYieldToAdd(null)}
+          purchaseNumber={yieldToAdd.purchaseNumber}
+        />
+      }
 
       {originalData &&
         <EditYieldForm

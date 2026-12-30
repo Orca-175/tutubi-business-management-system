@@ -64,7 +64,8 @@ export const addSupplyOrderToInventory = onCall<Arguments>(async request => {
         throw new HttpsError('not-found', `${item.productName} no longer exists as a product.`);
       }
 
-      const { shelfLife } = productSnap.data() as Product;
+      // The product may have been renamed since, so its current name is used
+      const { name, shelfLife } = productSnap.data() as Product;
 
       // Shelf life counts from the day the stock is added to the inventory
       const expiresAt = Timestamp.fromMillis(getExpiresAtMillis(createdAt.toMillis(), shelfLife));
@@ -77,7 +78,7 @@ export const addSupplyOrderToInventory = onCall<Arguments>(async request => {
         outgoingQuantity: 0,
         priceCost: item.priceCost,
         productId: item.productId,
-        productName: item.productName,
+        productName: name,
         reservedQuantity: 0,
         shelfLife,
         status: 'Active',
