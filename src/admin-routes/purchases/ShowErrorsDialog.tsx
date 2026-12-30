@@ -37,8 +37,10 @@ export function ShowErrorsDialog({
   const { refreshPage } = useContext(TabledPageContext);
 
   // Marks the error as resolved on the purchase, and clears the error from
-  // the supply order item so it can be confirmed. Both are written in one
-  // transaction so they can't fall out of sync.
+  // the supply order item so it can be confirmed. The item also gets the
+  // purchase's quantity and price, since that's where staff correct them and
+  // the supply order is what goes into the inventory. Everything is written in
+  // one transaction so they can't fall out of sync.
   const resolveError = async (errorIndex: number) => {
     try {
       const purchaseRef = doc(db, collections.purchases, purchase.docId)
@@ -62,7 +64,7 @@ export function ShowErrorsDialog({
           throw new Error('The supply order for this purchase no longer exists.');
         }
 
-        const { errorList } = purchaseSnap.data();
+        const { errorList, itemList: purchaseItemList } = purchaseSnap.data();
         const error = errorList[errorIndex];
 
         if (!error) {
@@ -73,24 +75,34 @@ export function ShowErrorsDialog({
           throw new Error('The error has already been resolved.');
         }
 
+        const { priceCost, quantity, total } = purchaseItemList[error.itemIndex];
+
+        // The purchase's totals are 0 while any of its prices is missing
+        if (!(quantity > 0) || !(priceCost > 0) || !(total > 0)) {
+          throw new Error('Every item in the purchase needs a quantity and price first.');
+        }
+
+        // Firestore rejects undefined values, so the error field is left out
+        // of the item instead of being set to undefined
+        const itemList = supplyOrderSnap.data().itemList.map((item, index) => {
+          if (index !== error.itemIndex) {
+            return item;
+          }
+
+          const { error: _, ...itemWithoutError } = item;
+
+          return { ...itemWithoutError, priceCost, quantity, total };
+        });
+
         transaction.update(purchaseRef, {
           errorList: errorList.map((error, index) =>
             index === errorIndex ? { ...error, isResolved: true, resolvedAt: Timestamp.now() } : error,
           ),
         });
 
-        // Firestore rejects undefined values, so the error field is left out
-        // of the item instead of being set to undefined
         transaction.update(supplyOrderRef, {
-          itemList: supplyOrderSnap.data().itemList.map((item, index) => {
-            if (index !== error.itemIndex) {
-              return item;
-            }
-
-            const { error: _, ...itemWithoutError } = item;
-
-            return itemWithoutError;
-          }),
+          itemList,
+          total: Math.round(itemList.reduce((sum, item) => sum + item.total, 0) * 100) / 100,
         });
       });
 
@@ -116,6 +128,10 @@ export function ShowErrorsDialog({
         </div>
 
         <hr />
+
+        <div>
+          If the item's quantity or price needs correcting, edit the purchase before resolving its error.
+        </div>
 
         <table className={adminCommon.tableAdmin}>
           <thead>
