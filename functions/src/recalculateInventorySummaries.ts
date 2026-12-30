@@ -19,7 +19,7 @@ export const recalculateInventorySummaries = onSchedule(
   async () => {
     const [summarySnaps, activeBatchSnaps] = await Promise.all([
       db.collection(collections.inventorySummaries).get(),
-      db.collection(collections.inventory).where('status', '==', 'active').get(),
+      db.collection(collections.inventory).where('status', '==', 'Active').get(),
     ]);
 
     // Products with a summary, to zero any whose batches are all gone, plus

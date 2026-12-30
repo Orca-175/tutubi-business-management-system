@@ -19,7 +19,7 @@ export const markExpiredBatches = onSchedule(
   { schedule: 'every day 00:00', timeZone: BUSINESS_TIME_ZONE },
   async () => {
     const expiredSnaps = (await db.collection(collections.inventory)
-      .where('status', '==', 'active')
+      .where('status', '==', 'Active')
       .where('expiresAt', '<=', Timestamp.now())
       .get()).docs as QueryDocumentSnapshot<InventoryEntry>[];
 
@@ -35,7 +35,7 @@ export const markExpiredBatches = onSchedule(
       // Fails if the batch changed since it was read (ex. an order just
       // committed stock from it), so it isn't marked based on stale data
       snap.ref.update(
-        { status: 'expired' } satisfies Partial<InventoryEntry>,
+        { status: 'Expired' } satisfies Partial<InventoryEntry>,
         { lastUpdateTime: snap.updateTime },
       )
     )));

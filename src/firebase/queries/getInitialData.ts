@@ -38,7 +38,7 @@ export async function getInitialData<T>(
     nextPageExists: boolean,
   ) => void,
   startAtDocId?: string,
-  baseConstraints: QueryFilterConstraint[] = [],
+  filterConstraints: QueryFilterConstraint[] = [],
 ) {
   const cursorConstraints: QueryNonFilterConstraint[] = [];
 
@@ -53,7 +53,7 @@ export async function getInitialData<T>(
   const docs = (await getDocs(query(
     collection(db, collectionString)
       .withConverter(converter),
-    and(...baseConstraints),
+    and(...filterConstraints),
     limit(itemsPerPage + 1),
     orderBy(orderByString, orderByDirection),
     ...cursorConstraints,

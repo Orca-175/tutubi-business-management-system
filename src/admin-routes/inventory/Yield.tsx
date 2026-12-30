@@ -165,7 +165,7 @@ function YieldTable({ tabCursor, yieldEntriesData }: YieldTableProps) {
             productName: item.productName,
             reservedQuantity: 0,
             shelfLife,
-            status: 'active',
+            status: 'Active',
             supplierId: yieldEntry.supplierId,
             supplierName: yieldEntry.supplierName,
           };

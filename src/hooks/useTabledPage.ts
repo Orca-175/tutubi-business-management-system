@@ -2,6 +2,8 @@ import type { FirestoreDataConverter, QueryFilterConstraint } from 'firebase/fir
 
 import { type Dispatch, type SetStateAction, useState } from 'react';
 
+import type { FilterFieldValues } from '../interfaces/FilterFieldValues';
+
 import { getFilterFieldOptions } from '../firebase/queries/getFilterFieldOptions';
 import { refreshData } from '../firebase/queries/refreshData';
 import { useFilters } from './useFilters';
@@ -24,11 +26,12 @@ export function useTabledPage<T>(
   itemsPerPage: number = 20,
   initialOrderByDirection: 'asc' | 'desc' = 'asc',
   baseConstraints: QueryFilterConstraint[] = NO_CONSTRAINTS,
+  initialFilterFieldValues?: FilterFieldValues,
 ) {
   const [orderByField, setOrderByField] = useState(initialOrderByField);
   const [orderByDirection, setOrderByDirection] = useState<'asc' | 'desc'>(initialOrderByDirection);
 
-  const filters = useFilters();
+  const filters = useFilters(initialFilterFieldValues);
   const rangeFilters = useRangeFilters();
 
   const pagination = usePagination(setData, collectionString, converter, itemsPerPage);

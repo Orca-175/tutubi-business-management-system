@@ -7,7 +7,7 @@ import { Summaries } from './Summaries';
 
 export function Stock () {
   const [tab, setTab] = useState<'All Stock' | 'Summaries'>('Summaries');
-  const [productName, setProductName] = useState();
+  const [productName, setProductName] = useState<string>();
 
   const tabs: ('All Stock' | 'Summaries')[] = ['Summaries', 'All Stock'];
 
@@ -23,6 +23,8 @@ export function Stock () {
             key={tabName}
             onClick={() => {
               setTab(tabName);
+              // Only filter by a product when coming from its summary
+              setProductName(undefined);
             }}
           >
             {tabName}

@@ -80,7 +80,7 @@ export const addSupplyOrderToInventory = onCall<Arguments>(async request => {
         productName: item.productName,
         reservedQuantity: 0,
         shelfLife,
-        status: 'active',
+        status: 'Active',
         supplierId: supplyOrder.supplierId,
         supplierName: supplyOrder.supplierName,
       };

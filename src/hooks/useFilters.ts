@@ -5,34 +5,19 @@ import { useState } from 'react';
 
 import type { FilterFieldValues } from '../interfaces/FilterFieldValues';
 
-export function useFilters() {
+// initialFilterFieldValues are filled in and applied from the start
+export function useFilters(initialFilterFieldValues: FilterFieldValues = {}) {
   // Object that stores all the available options for each dropdown
   const [filterFieldOptions, setFilterFieldOptions] = useState<FilterFieldOptions>({});
 
   // Object that stores all the current values of each text or dropdown filter input
-  const [filterFieldValues, setFilterFieldValues] = useState<FilterFieldValues>({});
-  const [queryConstraints, setQueryConstraints] = useState<QueryFilterConstraint[]>([]);
+  const [filterFieldValues, setFilterFieldValues] = useState<FilterFieldValues>(initialFilterFieldValues);
+  const [queryConstraints, setQueryConstraints] = useState<QueryFilterConstraint[]>(() => (
+    getQueryConstraints(initialFilterFieldValues)
+  ));
 
   function applyFilters() {
-    const newQueryConstraints = Object.entries(filterFieldValues).flatMap(([field, value]) => {
-      if (value === '') {
-        return [];
-      }
-
-      let finalValue: boolean | number | string;
-
-      if (value === 'true' || value === 'false') {
-        finalValue = value === 'true' ? true : false;
-      } else if (!Number.isNaN(Number(value))) {
-        finalValue = Number(value);
-      } else {
-        finalValue = value;
-      }
-
-      return where(field, '==', finalValue);
-    });
-
-    setQueryConstraints(newQueryConstraints);
+    setQueryConstraints(getQueryConstraints(filterFieldValues));
   }
 
   return {
@@ -45,3 +30,22 @@ export function useFilters() {
   };
 }
 
+function getQueryConstraints(filterFieldValues: FilterFieldValues): QueryFilterConstraint[] {
+  return Object.entries(filterFieldValues).flatMap(([field, value]) => {
+    if (value === '') {
+      return [];
+    }
+
+    let finalValue: boolean | number | string;
+
+    if (value === 'true' || value === 'false') {
+      finalValue = value === 'true' ? true : false;
+    } else if (!Number.isNaN(Number(value))) {
+      finalValue = Number(value);
+    } else {
+      finalValue = value;
+    }
+
+    return where(field, '==', finalValue);
+  });
+}

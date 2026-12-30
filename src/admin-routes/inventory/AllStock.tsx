@@ -1,223 +1,117 @@
 import type { InventoryEntry, InventoryEntryData } from 'shared/interfaces/firestore-collections';
 
-import { collection, getDocs } from 'firebase/firestore';
-import { useEffect, useState } from 'react';
-import { BiSolidEdit, BiSolidTagX } from 'react-icons/bi';
+import { useState } from 'react';
+import { BiSolidEdit } from 'react-icons/bi';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
-import type { InputsGroupsConfig } from '../../components/InputForms/DataFormProps';
 import type { FilterConfig } from '../../interfaces/FilterConfig';
 
-import { DeleteDataDialog } from '../../components/DeleteDialog/DeleteDataDialog';
-import { EditDataForm } from '../../components/InputForms/EditDataForm';
-import { TableCardButtons } from '../../components/TableCardButtons';
 import { TabledPage } from '../../components/TabledPage/TabledPage';
 import { TabledPageContext } from '../../context/TabledPageContext';
 import { getCollectionConverter } from '../../firebase/converters/collectionConverter';
-import { productConverter, supplierConverter } from '../../firebase/converters/collectionConverters';
-import { db } from '../../firebase/firebase';
-import { useMutableTableData } from '../../hooks/useMutableTableData';
-import { useTableCardButtons } from '../../hooks/useTableCardButtons';
+import { getNextBatchStatuses } from '../../firebase/mutations/changeBatchStatus';
 import { useTabledPage } from '../../hooks/useTabledPage';
 import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
-import { AddInventoryDataForm } from './AddInventoryDataForm';
-
-interface AllStockTableProps {
-  inputsGroups: InputsGroupsConfig<InventoryEntry>;
-  inventoryEntriesData: InventoryEntryData[];
-  isDeleteMode: boolean;
-}
+import { formatBusinessDate } from '../../utils/helpers/formatting';
+import { BatchStatusDialog } from './BatchStatusDialog';
 
 interface Props {
   productNameToFilter?: string; // productName to filter by on mount
 }
 
+const BATCH_STATUSES: InventoryEntry['status'][] = ['Active', 'Depleted', 'Discarded', 'Expired', 'Spoiled'];
+
+const inventoryConverter = getCollectionConverter<InventoryEntry>();
+
+const filterConfig: FilterConfig = {
+  normal: [
+    {
+      field: 'batchNumber',
+      label: 'Batch number',
+      type: 'text',
+    },
+    {
+      field: 'productName',
+      label: 'Product name',
+      type: 'text',
+    },
+    {
+      field: 'status',
+      label: 'Status',
+      options: BATCH_STATUSES,
+      type: 'select',
+    },
+  ],
+  ranged: [
+    {
+      field: 'currentQuantity',
+      label: 'Current quantity',
+      type: 'number',
+    },
+    {
+      field: 'outgoingQuantity',
+      label: 'Outgoing quantity',
+      type: 'number',
+    },
+    {
+      field: 'shelfLife',
+      label: 'Shelf life',
+      type: 'number',
+    },
+  ],
+};
+
+// Every inventory batch. Stock comes in through Supply Orders and Yield, and
+// goes out through orders, so only a batch's status can be changed here.
 export function AllStock({ productNameToFilter }: Props) {
-  const [inventoryEntriesData, setInventoryEntriesData] = useState<InventoryEntryData[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isInitialFilterApplied, setIsInitialFilterApplied] = useState(false);
+  const [batches, setBatches] = useState<InventoryEntryData[]>([]);
+  const [batchToEdit, setBatchToEdit] = useState<InventoryEntryData | null>(null);
 
-  const [inputsGroups, setInputsGroups] = useState<InputsGroupsConfig<InventoryEntry>>([]);
-
-  const tableCardButtonsProps = useTableCardButtons();
-
-  const tabledPageProps = useTabledPage(
+  const tabledPage = useTabledPage(
     collections.inventory,
-    getCollectionConverter<InventoryEntry>(),
+    inventoryConverter,
     'createdAt',
-    setInventoryEntriesData,
+    setBatches,
+    20,
+    'asc',
+    undefined,
+    productNameToFilter ? { productName: productNameToFilter } : undefined,
   );
 
-  const filterConfig: FilterConfig = {
-    normal: [
-      {
-        field: 'batchNumber',
-        label: 'Batch number',
-        type: 'text',
-      },
-      {
-        field: 'productName',
-        label: 'Product name',
-        type: 'text',
-      },
-    ],
-    ranged: [
-      {
-        field: 'currentQuantity',
-        label: 'Current quantity',
-        type: 'number',
-      },
-      {
-        field: 'outgoingQuantity',
-        label: 'Outgoing quantity',
-        type: 'number',
-      },
-      {
-        field: 'shelfLife',
-        label: 'Shelf life',
-        type: 'number',
-      },
-    ],
-  };
-
-  useEffect(() => {
-    async function getInputsGroups() {
-      const getProductsData = async () => {
-        const docs = (await getDocs(
-          collection(db, collections.products)
-            .withConverter(productConverter),
-        )).docs;
-
-        return docs.map(doc => ({ ...doc.data(), docId: doc.id }));
-      };
-
-      const getSuppliersData = async () => {
-        const docs = (await getDocs(
-          collection(db, collections.suppliers)
-            .withConverter(supplierConverter),
-        )).docs;
-
-        return docs.map(doc => ({ ...doc.data(), docId: doc.id }));
-      };
-
-      const productsData = await getProductsData();
-      const suppliersData = await getSuppliersData();
-
-      // set inputsGroups
-      setInputsGroups([
-        [
-          {
-            field: 'batchNumber',
-            label: 'Batch Number',
-            type: 'text',
-          },
-        ],
-        [
-          {
-            field: 'productId',
-            label: 'Product',
-            options: productsData.map(productData => ({
-              label: productData.name,
-              value: productData.docId,
-            })),
-            type: 'select',
-          },
-          {
-            field: 'currentQuantity',
-            label: 'Quantity',
-            type: 'number',
-          },
-        ],
-        [
-          {
-            field: 'supplierId',
-            label: 'Supplier',
-            options: suppliersData.map(supplierData => ({
-              label: supplierData.businessName,
-              value: supplierData.docId,
-            })),
-            type: 'select',
-          },
-        ],
-      ]);
-    }
-
-    getInputsGroups();
-  }, []);
-
-  useEffect(() => {
-    async function setInitialFilter() {
-      tabledPageProps.filters.setFilterFieldValues({ productName: productNameToFilter });
-      setIsLoading(false);
-    }
-
-    async function applyInitialFilter() {
-      tabledPageProps.filters.applyFilters();
-      setIsInitialFilterApplied(true);
-    }
-
-    if (isLoading && productNameToFilter) {
-      setInitialFilter();
-    } else {
-      if (!isInitialFilterApplied) {
-        applyInitialFilter();
-      }
-    }
-  }, [isInitialFilterApplied, isLoading, productNameToFilter, tabledPageProps]);
-
   return (
-    <TabledPageContext value={{ ...tabledPageProps }}>
+    <TabledPageContext value={tabledPage}>
       <TabledPage
         collectionString={collections.inventory}
         filterConfig={filterConfig}
-        setData={setInventoryEntriesData}
+        setData={setBatches}
       >
-        <>
-          <TableCardButtons
-            { ...tableCardButtonsProps }
+        {batches.length === 0 ? (
+          <div className={adminCommon.dataNotFoundMessage}>No stock found.</div>
+        ) : (
+          <AllStockTable
+            batches={batches}
+            onEdit={setBatchToEdit}
           />
-
-          {inventoryEntriesData.length === 0 ? (
-            <div className={adminCommon.dataNotFoundMessage}>
-              Data not found.
-            </div>
-          ) : (
-            <div className={adminCommon.tableContainer}>
-              <AllStockTable
-                inputsGroups={inputsGroups}
-                inventoryEntriesData={inventoryEntriesData}
-                isDeleteMode={tableCardButtonsProps.isDeleteMode}
-              />
-            </div>
-          )}
-        </>
+        )}
       </TabledPage>
 
-      <AddInventoryDataForm
-        formRef={tableCardButtonsProps.addFormRef}
-        inputsGroups={inputsGroups}
-      />
+      {batchToEdit && (
+        <BatchStatusDialog
+          batch={batchToEdit}
+          onClose={() => setBatchToEdit(null)}
+          onSaved={tabledPage.refreshPage}
+        />
+      )}
     </TabledPageContext>
   );
 }
 
-function AllStockTable({
-  inputsGroups,
-  inventoryEntriesData,
-  isDeleteMode,
-}: AllStockTableProps) {
-  const {
-    cleanupDataForDialogs,
-    dataToDelete,
-    deleteDataFormRef,
-    editDataFormRef,
-    originalData,
-    setDataToDelete,
-    setOriginalData,
-  } = useMutableTableData<InventoryEntryData>();
-
+function AllStockTable({ batches, onEdit }: {
+  batches: InventoryEntryData[];
+  onEdit: (batch: InventoryEntryData) => void;
+}) {
   return (
-    <>
+    <div className={adminCommon.tableContainer}>
       <table className={adminCommon.tableAdmin}>
         <thead>
           <tr>
@@ -228,81 +122,40 @@ function AllStockTable({
             <th>Outgoing quantity</th>
             <th>Reserved quantity</th>
             <th>Expires at</th>
-            {isDeleteMode ? (
-              <th className={adminCommon.tableButtonHeading}>Delete</th>
-            ) : (
-              <th className={adminCommon.tableButtonHeading}>Edit</th>
-            )}
+            <th>Status</th>
+            <th className={adminCommon.tableButtonHeading}>Edit</th>
           </tr>
         </thead>
         <tbody>
-          {inventoryEntriesData.map(data => {
-            const createdAt = data.createdAt.toDate().toLocaleDateString();
-            const expiresAt = data.expiresAt.toDate().toLocaleDateString();
+          {batches.map(batch => {
+            const isEditDisabled = getNextBatchStatuses(batch).length === 0;
 
             return (
-              <tr key={data.docId}>
-                <td>{createdAt}</td>
-                <td>{data.batchNumber}</td>
-                <td>{data.productName}</td>
-                <td>{data.currentQuantity} kg</td>
-                <td>{data.outgoingQuantity} kg</td>
-                <td>{data.reservedQuantity} kg</td>
-                <td>{expiresAt}</td>
-                {isDeleteMode ? (
-                  <td className={adminCommon.tableButtonCell}>
-                    <button
-                      className={adminCommon.tableButtonDelete}
-                      onClick={async event => {
-                        event.preventDefault();
-
-                        setDataToDelete(data);
-                      }}
-                    >
-                      <BiSolidTagX />
-                    </button>
-                  </td>
-                ) : (
-                  <td className={adminCommon.tableButtonCell}>
-                    <button
-                      className={adminCommon.tableButtonNormal}
-                      onClick={event => {
-                        event.preventDefault();
-
-                        setOriginalData(data);
-                      }}
-                    >
-                      <BiSolidEdit />
-                    </button>
-                  </td>
-                )}
+              <tr key={batch.docId}>
+                <td>{formatBusinessDate(batch.createdAt.toMillis())}</td>
+                <td>{batch.batchNumber}</td>
+                <td>{batch.productName}</td>
+                <td>{batch.currentQuantity} kg</td>
+                <td>{batch.outgoingQuantity} kg</td>
+                <td>{batch.reservedQuantity} kg</td>
+                <td>{formatBusinessDate(batch.expiresAt.toMillis())}</td>
+                <td>{batch.status}</td>
+                <td className={adminCommon.tableButtonCell}>
+                  <button
+                    aria-label={`Change the status of ${batch.productName} batch ${batch.batchNumber}`}
+                    className={isEditDisabled ? adminCommon.tableButtonDisabled : adminCommon.tableButtonNormal}
+                    disabled={isEditDisabled}
+                    onClick={() => onEdit(batch)}
+                    type="button"
+                  >
+                    <BiSolidEdit />
+                  </button>
+                </td>
               </tr>
             );
           })}
         </tbody>
       </table>
-
-      {dataToDelete &&
-        <DeleteDataDialog
-          cleanupDataForDialogs={cleanupDataForDialogs}
-          collectionString={collections.inventory}
-          docId={dataToDelete.docId}
-          formRef={deleteDataFormRef}
-          identifier={`${dataToDelete.batchNumber} - ${dataToDelete.productName}`}
-        />
-      }
-
-      {originalData &&
-        <EditDataForm<InventoryEntry>
-          cleanupDataForDialogs={cleanupDataForDialogs}
-          collectionString={collections.inventory}
-          formRef={editDataFormRef}
-          heading={'Edit inventory entry'}
-          initialData={originalData}
-          inputsGroups={inputsGroups}
-        />
-      }
-    </>
+    </div>
   );
 }
-

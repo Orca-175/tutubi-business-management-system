@@ -25,6 +25,10 @@ export {
 } from './handleOrderWrites';
 
 export {
+  handleProductWrites,
+} from './handleProductWrites';
+
+export {
   handlePurchaseConfirmed,
 } from './handlePurchaseConfirmed';
 

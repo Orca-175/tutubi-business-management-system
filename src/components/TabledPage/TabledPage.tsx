@@ -92,7 +92,7 @@ export function TabledPage<T>({
         setIsLoading,
         initPagination,
         startAtDocId,
-        baseConstraints,
+        [...baseConstraints, ...queryConstraints],
       );
 
       getFilterFieldOptions(collectionString, setFilterFieldOptions);

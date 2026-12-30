@@ -37,7 +37,7 @@ export const markDepletedBatches = onDocumentUpdated(
 
     let newStatus: InventoryEntry['status'] | null = null;
 
-    if (batch.status === 'active' && currentQuantity <= 0) {
+    if (batch.status === 'Active' && currentQuantity <= 0) {
       // Outgoing and reserved stock is part of the current stock, so either
       // of these means the quantities are wrong. The batch is left active so
       // the problem isn't hidden behind a depleted status.
@@ -50,9 +50,9 @@ export const markDepletedBatches = onDocumentUpdated(
         return;
       }
 
-      newStatus = 'depleted';
-    } else if (batch.status === 'depleted' && currentQuantity > 0) {
-      newStatus = 'active';
+      newStatus = 'Depleted';
+    } else if (batch.status === 'Depleted' && currentQuantity > 0) {
+      newStatus = 'Active';
     }
 
     if (!newStatus) {

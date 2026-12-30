@@ -91,7 +91,7 @@ export const placeOrder = onCall<Arguments>(async request => {
         transaction.get(db.collection(collections.products).doc(productId)),
         transaction.get(db.collection(collections.inventory)
           .where('productId', '==', productId)
-          .where('status', '==', 'active')
+          .where('status', '==', 'Active')
           .where('expiresAt', '>', orderCutoff)
           .orderBy('expiresAt', 'asc')),
       ]);
