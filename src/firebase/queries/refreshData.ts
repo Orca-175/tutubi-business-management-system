@@ -1,11 +1,26 @@
-import type { QueryFilterConstraint } from 'firebase/firestore/lite';
-import type { Dispatch, SetStateAction } from 'react';
-
-import { and, collection, type FirestoreDataConverter, getDocs, limit, orderBy, query, QueryDocumentSnapshot } from 'firebase/firestore';
+import {
+  and,
+  collection,
+  doc,
+  type FirestoreDataConverter,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  type QueryFilterConstraint,
+  type QueryNonFilterConstraint,
+  startAt,
+} from 'firebase/firestore';
 
 import { db } from '../firebase';
 
-// Called to refresh table data when filters are set or the page is manually refreshed by the user
+// Gets the first page of a table. Used when the table first loads, when its
+// filters change, and when it's refreshed after a change to its data.
+//
+// If startAtDocId is given, the page starts at that document instead of at the
+// beginning, so a specific row can be shown. It falls back to the beginning if
+// the document doesn't exist.
 export async function refreshData<T>(
   collectionString: string,
   converter: FirestoreDataConverter<T>,
@@ -13,21 +28,25 @@ export async function refreshData<T>(
   itemsPerPage: number,
   orderByString: string,
   orderByDirection: 'asc' | 'desc' = 'asc',
-  setData: Dispatch<SetStateAction<(T & { docId: string })[]>>,
-  initPagination: (
-    startDoc: QueryDocumentSnapshot,
-    endDoc: QueryDocumentSnapshot,
-    nextPageExists: boolean,
-  ) => void,
+  startAtDocId?: string,
 ) {
+  const cursorConstraints: QueryNonFilterConstraint[] = [];
+
+  if (startAtDocId) {
+    const startAtDoc = await getDoc(doc(db, collectionString, startAtDocId));
+
+    if (startAtDoc.exists()) {
+      cursorConstraints.push(startAt(startAtDoc));
+    }
+  }
+
   const docs = (await getDocs(query(
     collection(db, collectionString)
       .withConverter(converter),
-    and(
-      ...filterConstraints,
-    ),
+    and(...filterConstraints),
     limit(itemsPerPage + 1),
     orderBy(orderByString, orderByDirection),
+    ...cursorConstraints,
   ))).docs;
   const nextPageExists = docs.length > itemsPerPage;
 
@@ -35,9 +54,10 @@ export async function refreshData<T>(
     docs.pop();
   }
 
-  const data = docs.map(doc => ({ ...doc.data(), docId: doc.id}));
-
-  setData(data);
-  initPagination(docs[0], docs.at(-1), nextPageExists);
+  return {
+    data: docs.map(doc => ({ ...doc.data(), docId: doc.id })),
+    endDoc: docs.at(-1),
+    nextPageExists,
+    startDoc: docs[0],
+  };
 }
-

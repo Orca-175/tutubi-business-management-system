@@ -14,6 +14,7 @@ interface TabledPageContextValue {
   orderByField: string;
   pagination: ReturnType<typeof usePagination>;
   rangeFilters: ReturnType<typeof useRangeFilters>;
+  refreshCount: number;
   refreshPage: () => void;
   setOrderByDirection: Dispatch<SetStateAction<string>>;
   setOrderByField: Dispatch<SetStateAction<string>>;

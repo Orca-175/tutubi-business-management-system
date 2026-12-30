@@ -6,7 +6,6 @@ import type { FilterConfig } from '../../interfaces/FilterConfig';
 import { TabledPageContext } from '../../context/TabledPageContext';
 import { getCollectionConverter } from '../../firebase/converters/collectionConverter';
 import { getFilterFieldOptions } from '../../firebase/queries/getFilterFieldOptions';
-import { getInitialData } from '../../firebase/queries/getInitialData';
 import { refreshData } from '../../firebase/queries/refreshData';
 import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
 import { ApplyFiltersButton } from '../FilterInputs/ApplyFiltersButton';
@@ -21,7 +20,7 @@ interface Props<T> {
   setData: Dispatch<SetStateAction<(T & { docId: string })[]>>;
 
   // docId of a document to start the first page at, so a specific row can be
-  // shown when coming from another tab. Only used on the first load.
+  // shown when coming from another tab. Ignored while filters are applied.
   startAtDocId?: string;
 
   // setOrderByDirection
@@ -50,6 +49,7 @@ export function TabledPage<T>({
     orderByField,
     pagination,
     rangeFilters,
+    refreshCount,
   } = useContext(TabledPageContext);
 
   const {
@@ -80,49 +80,59 @@ export function TabledPage<T>({
     setFilterRangeFieldValues,
   } = rangeFilters;
 
+  // This is the only place the first page is loaded: on mount, when the filters
+  // change, and when refreshPage is called
   useEffect(() => {
-    if (isLoading) {
-      getInitialData<T>(
+    // Set when a newer load replaces this one, so a slow response can't
+    // overwrite the newer data
+    let isOutdated = false;
+
+    async function loadFirstPage() {
+      const filterConstraints = [...queryConstraints, ...rangeQueryConstraints];
+
+      const { data, endDoc, nextPageExists, startDoc } = await refreshData<T>(
         collectionString,
         getConverter(),
+        [...baseConstraints, ...filterConstraints],
         itemsPerPage,
         orderByField,
         orderByDirection,
-        setData,
-        setIsLoading,
-        initPagination,
-        startAtDocId,
-        [...baseConstraints, ...queryConstraints],
+        // Filtered results are always shown from the beginning
+        filterConstraints.length === 0 ? startAtDocId : undefined,
       );
 
-      getFilterFieldOptions(collectionString, setFilterFieldOptions);
-    } else {
-      refreshData<T>(
-        collectionString,
-        getConverter(),
-        [...baseConstraints, ...queryConstraints, ...rangeQueryConstraints],
-        itemsPerPage,
-        orderByField,
-        orderByDirection,
-        setData,
-        initPagination,
-      );
+      if (isOutdated) {
+        return;
+      }
+
+      setData(data);
+      initPagination(startDoc, endDoc, nextPageExists);
+      setIsLoading(false);
     }
+
+    loadFirstPage();
+
+    return () => {
+      isOutdated = true;
+    };
   }, [
     baseConstraints,
     collectionString,
     getConverter,
     initPagination,
-    isLoading,
     itemsPerPage,
     orderByField,
     orderByDirection,
     queryConstraints,
     rangeQueryConstraints,
+    refreshCount,
     setData,
-    setFilterFieldOptions,
     startAtDocId,
   ]);
+
+  useEffect(() => {
+    getFilterFieldOptions(collectionString, setFilterFieldOptions);
+  }, [collectionString, refreshCount, setFilterFieldOptions]);
 
   // Every page has to be loaded with the same filters as the first one
   const pageConstraints = [...baseConstraints, ...queryConstraints, ...rangeQueryConstraints];

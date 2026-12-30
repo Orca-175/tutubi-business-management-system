@@ -4,8 +4,6 @@ import { type Dispatch, type SetStateAction, useState } from 'react';
 
 import type { FilterFieldValues } from '../interfaces/FilterFieldValues';
 
-import { getFilterFieldOptions } from '../firebase/queries/getFilterFieldOptions';
-import { refreshData } from '../firebase/queries/refreshData';
 import { useFilters } from './useFilters';
 import { usePagination } from './usePagination';
 import { useRangeFilters } from './useRangeFilters';
@@ -36,20 +34,11 @@ export function useTabledPage<T>(
 
   const pagination = usePagination(setData, collectionString, converter, itemsPerPage);
 
-  const refreshPage = async () => {
-    await refreshData(
-      collectionString,
-      converter,
-      [...baseConstraints, ...filters.queryConstraints, ...rangeFilters.rangeQueryConstraints],
-      itemsPerPage,
-      orderByField,
-      orderByDirection,
-      setData,
-      pagination.initPagination,
-    );
+  // TabledPage reloads whenever this changes. Only used to trigger a reload
+  // through an arbitrary state change
+  const [refreshCount, setRefreshCount] = useState(0);
 
-    getFilterFieldOptions(collectionString, filters.setFilterFieldOptions);
-  };
+  const refreshPage = () => setRefreshCount(prev => prev + 1);
 
   return {
     baseConstraints: baseConstraints,
@@ -59,6 +48,7 @@ export function useTabledPage<T>(
     orderByField: orderByField,
     pagination: pagination,
     rangeFilters: rangeFilters,
+    refreshCount: refreshCount,
     refreshPage: refreshPage,
     setOrderByDirection: setOrderByDirection,
     setOrderByField: setOrderByField,
