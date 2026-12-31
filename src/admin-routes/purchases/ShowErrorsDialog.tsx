@@ -14,6 +14,7 @@ import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
 import adminModals from '../../styles/common-styles/AdminModals.module.scss';
 import { describeError } from '../../utils/helpers/supplyOrderErrors';
 import { ResolveErrorDialog } from './ResolveErrorDialog';
+import styles from './ShowErrorsDialog.module.scss';
 
 interface Props {
   cleanupDataForDialogs?: () => void;
@@ -74,29 +75,35 @@ export function ShowErrorsDialog({
                 </thead>
 
                 <tbody>
-                  {purchase.errorList.map((error, index) => (
-                    <tr key={index}>
-                      <td>{error.ordered.productName}</td>
-                      <td>{error.type}</td>
-                      <td>{describeError(error)}</td>
-                      <td>
-                        <div>{error.resolution?.type ?? 'Not resolved yet'}</div>
-                        <div>{error.resolution?.note}</div>
-                      </td>
-                      <td className={adminCommon.tableButtonCell}>
-                        {supplyOrder && canResolveError(purchase, supplyOrder, index) &&
+                  {purchase.errorList.map((error, index) => {
+                    const isResolveDisabled = !supplyOrder || !canResolveError(purchase, supplyOrder, index);
+
+                    return (
+                      <tr key={index}>
+                        <td>{error.ordered.productName}</td>
+                        <td>{error.type}</td>
+                        <td>{describeError(error)}</td>
+                        <td>
+                          <div>{error.resolution?.type ?? 'Not resolved yet'}</div>
+                          <div className={styles.resolutionNote}>{error.resolution?.note}</div>
+                        </td>
+                        <td className={adminCommon.tableButtonCell}>
                           <button
                             aria-label={`Resolve the error of ${error.ordered.productName}`}
-                            className={adminCommon.tableButtonOutlined}
+                            className={isResolveDisabled ?
+                              adminCommon.tableButtonOutlinedDisabled :
+                              adminCommon.tableButtonOutlined
+                            }
+                            disabled={isResolveDisabled}
                             onClick={() => setErrorIndexToResolve(index)}
                             type="button"
                           >
                             <BiSolidEdit />
                           </button>
-                        }
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
             </table>
           </div>

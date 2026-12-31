@@ -129,10 +129,6 @@ function PurchasesTable({
   const hasUnresolvedErrors = (purchase: PurchaseData) =>
     purchase.errorList.some(error => !error.resolution);
 
-  // The show errors column only appears when a purchase on this page has errors.
-  // Resolved ones are included, since their resolution can still be changed.
-  const showErrorsColumn = purchasesData.some(purchase => purchase.errorList.length > 0);
-
   return (
     <>
       {actionMessage.message !== '' &&
@@ -160,9 +156,7 @@ function PurchasesTable({
               <th className={adminCommon.tableButtonHeading}>Item list</th>
               <th>Total</th>
               <th className={adminCommon.tableButtonHeading}>Confirm</th>
-              {showErrorsColumn &&
-                <th className={adminCommon.tableButtonHeading}>Show errors</th>
-              }
+              <th className={adminCommon.tableButtonHeading}>Show errors</th>
               {isDeleteMode ? (
                 <th className={adminCommon.tableButtonHeading}>Delete</th>
               ) : (
@@ -181,6 +175,10 @@ function PurchasesTable({
               // Confirmed purchases are locked. After that, they're only
               // changed by resolving errors.
               const isEditDisabled = purchase.isConfirmed;
+
+              // Purchases whose errors are all resolved can still be opened,
+              // since a resolution can still be changed
+              const isShowErrorsDisabled = purchase.errorList.length === 0;
 
               return (
                 <Fragment key={purchase.docId}>
@@ -244,26 +242,25 @@ function PurchasesTable({
                         </button>
                       )}
                     </td>
-                    {showErrorsColumn &&
-                      <td className={adminCommon.tableButtonCell}>
-                        {purchase.errorList.length > 0 &&
-                          <button
-                            aria-label={`Show the errors of purchase no. ${purchase.purchaseNumber}`}
-                            className={hasUnresolvedErrors(purchase) ?
-                              adminCommon.tableButtonOutlinedDanger :
-                              adminCommon.tableButtonOutlined
-                            }
-                            onClick={event => {
-                              event.preventDefault();
+                    <td className={adminCommon.tableButtonCell}>
+                      <button
+                        aria-label={`Show the errors of purchase no. ${purchase.purchaseNumber}`}
+                        className={classNames(
+                          isShowErrorsDisabled && adminCommon.tableButtonOutlinedDisabled,
+                          !isShowErrorsDisabled && (hasUnresolvedErrors(purchase) ?
+                            adminCommon.tableButtonOutlinedDanger :
+                            adminCommon.tableButtonOutlined),
+                        )}
+                        disabled={isShowErrorsDisabled}
+                        onClick={event => {
+                          event.preventDefault();
 
-                              setErrorsPurchase(purchase);
-                            }}
-                          >
-                            <BiError />
-                          </button>
-                        }
-                      </td>
-                    }
+                          setErrorsPurchase(purchase);
+                        }}
+                      >
+                        <BiError />
+                      </button>
+                    </td>
                     {isDeleteMode ? (
                       <td className={adminCommon.tableButtonCell}>
                         <button
@@ -301,7 +298,7 @@ function PurchasesTable({
                   {/* Subtable (item list) */}
                   {isExpanded &&
                     <tr>
-                      <td colSpan={showErrorsColumn ? 8 : 7}>
+                      <td colSpan={8}>
                         <div className={adminCommon.subtableContainer}>
                           <table>
                             <thead>
