@@ -18,6 +18,7 @@ import { useMutableTableData } from '../../hooks/useMutableTableData';
 import { useTabledPage } from '../../hooks/useTabledPage';
 import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
 import adminModals from '../../styles/common-styles/AdminModals.module.scss';
+import { formatBusinessDate, formatPeso } from '../../utils/helpers/formatting';
 import { AddToInventoryDialog } from './AddToInventoryDialog';
 import { EditYieldForm } from './EditYieldForm';
 
@@ -222,9 +223,9 @@ function YieldTable({ tabCursor, yieldEntriesData }: YieldTableProps) {
       <thead>
         <tr>
           <th>Purchase no.</th>
+          <th>Created at</th>
           <th>Supplier</th>
           <th>Batch number</th>
-          <th>Created at</th>
           <th>Input</th>
           <th>Input total</th>
           <th>Waste</th>
@@ -237,25 +238,33 @@ function YieldTable({ tabCursor, yieldEntriesData }: YieldTableProps) {
 
       <tbody>
         {yieldEntriesData.map(yieldEntry => {
-          const isExpanded = expanded.includes(yieldEntry.docId);
+          // Empty until the yielded products have been entered
+          const isYieldListEmpty = yieldEntry.yieldList.length === 0;
+
+          const isExpanded = !isYieldListEmpty && expanded.includes(yieldEntry.docId);
 
           // Products can be added once they've been entered, and only once
-          const isAddDisabled = yieldEntry.isAddedToInventory || yieldEntry.yieldList.length === 0;
+          const isAddDisabled = yieldEntry.isAddedToInventory || isYieldListEmpty;
 
           return (
             <Fragment key={yieldEntry.docId}>
               <tr className={classNames(yieldEntry.docId === tabCursor && adminCommon.highlightRow)}>
                 <td>{yieldEntry.purchaseNumber}</td>
+                <td>{formatBusinessDate(yieldEntry.createdAt.toMillis())}</td>
                 <td>{yieldEntry.supplierName}</td>
                 <td>{yieldEntry.batchNumber}</td>
-                <td>{yieldEntry.createdAt.toDate().toLocaleDateString()}</td>
                 <td>{yieldEntry.inputQuantity} kg</td>
-                <td>PHP {yieldEntry.inputTotal}</td>
+                <td>{formatPeso(yieldEntry.inputTotal)}</td>
                 <td>{yieldEntry.wasteQuantity} kg</td>
                 <td>{yieldEntry.yieldPercentage}%</td>
                 <td className={adminCommon.tableButtonCell}>
                   <button
-                    className={adminCommon.tableButtonNormal}
+                    className={classNames(
+                      isYieldListEmpty ?
+                        adminCommon.tableButtonDisabled :
+                        adminCommon.tableButtonNormal,
+                    )}
+                    disabled={isYieldListEmpty}
                     onClick={event => {
                       event.preventDefault();
 
@@ -331,8 +340,8 @@ function YieldTable({ tabCursor, yieldEntriesData }: YieldTableProps) {
                             <tr key={`${item.productId}-${index}`}>
                               <td>{item.productName}</td>
                               <td>{item.quantity} kg</td>
-                              <td>PHP {item.priceCost}/kg</td>
-                              <td>PHP {item.sellingPrice}/kg</td>
+                              <td>{formatPeso(item.priceCost)}/kg</td>
+                              <td>{formatPeso(item.sellingPrice)}/kg</td>
                             </tr>
                           ))}
                         </tbody>

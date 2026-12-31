@@ -20,6 +20,7 @@ import { useMutableTableData } from '../../hooks/useMutableTableData';
 import { useTabledPage } from '../../hooks/useTabledPage';
 import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
 import adminModals from '../../styles/common-styles/AdminModals.module.scss';
+import { formatBusinessDate, formatPeso } from '../../utils/helpers/formatting';
 import { getSupplyOrderStatus } from '../../utils/helpers/supplyOrderErrors';
 import { AddToInventoryDialog } from './AddToInventoryDialog';
 import { FlagErrorForm, type ItemToFlag } from './FlagErrorForm';
@@ -288,9 +289,9 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
       <thead>
         <tr>
           <th>Purchase no.</th>
+          <th>Ordered at</th>
           <th>Supplier</th>
           <th>Batch number</th>
-          <th>Ordered at</th>
           <th>Status</th>
           <th className={adminCommon.tableButtonHeading}>Item list</th>
           <th>Total</th>
@@ -322,9 +323,9 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
             <Fragment key={supplyOrder.docId}>
               <tr>
                 <td>{supplyOrder.purchaseNumber}</td>
+                <td>{formatBusinessDate(supplyOrder.orderedAt.toMillis())}</td>
                 <td>{supplyOrder.supplierName}</td>
                 <td>{supplyOrder.batchNumber}</td>
-                <td>{supplyOrder.orderedAt.toDate().toLocaleDateString()}</td>
                 <td>{status}</td>
                 <td className={adminCommon.tableButtonCell}>
                   <button
@@ -342,7 +343,7 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
                     {isExpanded ? <BiChevronUp /> : <BiChevronDown />}
                   </button>
                 </td>
-                <td>PHP {supplyOrder.total}</td>
+                <td>{formatPeso(supplyOrder.total)}</td>
                 <td className={adminCommon.tableButtonCell}>
                   <button
                     className={adminCommon.tableButtonOutlined}
@@ -422,8 +423,8 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
                             <tr className={classNames(isRemoved && adminCommon.removedRow)}>
                               <td>{item.productName}</td>
                               <td>{item.quantity} kg</td>
-                              <td>PHP {item.priceCost}</td>
-                              <td>PHP {item.total}</td>
+                              <td>{formatPeso(item.priceCost)}</td>
+                              <td>{formatPeso(item.total)}</td>
                               <td className={adminCommon.tableButtonCell}>
                                 {item.isConfirmed ? (
                                   // Done actions are shown as a status, not a button

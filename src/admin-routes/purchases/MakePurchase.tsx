@@ -21,6 +21,7 @@ import { useTableCardButtons } from '../../hooks/useTableCardButtons';
 import { useTabledPage } from '../../hooks/useTabledPage';
 import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
 import adminModals from '../../styles/common-styles/AdminModals.module.scss';
+import { formatPeso } from '../../utils/helpers/formatting';
 import { EditPurchaseForm } from './EditPurchaseForm';
 import { PurchasesForm } from './PurchasesForm';
 import { ShowErrorsDialog } from './ShowErrorsDialog';
@@ -202,7 +203,7 @@ function PurchasesTable({
                         {isExpanded ? <BiChevronUp /> : <BiChevronDown />}
                       </button>
                     </td>
-                    <td>PHP {purchase.total}</td>
+                    <td>{formatPeso(purchase.total)}</td>
                     <td className={adminCommon.tableButtonCell}>
                       {purchase.isConfirmed ? (
                         // Done actions are shown as a status, not a button
@@ -317,8 +318,8 @@ function PurchasesTable({
                                 >
                                   <td>{item.productName}</td>
                                   <td>{item.quantity} kg</td>
-                                  <td>PHP {item.priceCost}</td>
-                                  <td>PHP {item.total}</td>
+                                  <td>{formatPeso(item.priceCost)}</td>
+                                  <td>{formatPeso(item.total)}</td>
                                 </tr>
                               ))}
                             </tbody>

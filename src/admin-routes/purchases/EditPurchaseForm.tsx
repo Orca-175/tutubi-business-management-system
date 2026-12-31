@@ -11,6 +11,7 @@ import type { FormMessage } from '../../interfaces/FormMessage';
 import { TabledPageContext } from '../../context/TabledPageContext';
 import { db } from '../../firebase/firebase';
 import adminModals from '../../styles/common-styles/AdminModals.module.scss';
+import { formatPeso } from '../../utils/helpers/formatting';
 import styles from './EditPurchaseForm.module.scss';
 
 interface Props {
@@ -179,7 +180,7 @@ export function EditPurchaseForm({
 
           <div className={styles.purchaseTotal}>
             <div>Purchase total:</div>
-            <div>PHP {total}</div>
+            <div>{formatPeso(total)}</div>
           </div>
         </div>
 

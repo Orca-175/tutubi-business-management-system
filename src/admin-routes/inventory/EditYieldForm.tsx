@@ -14,6 +14,7 @@ import { getCollectionConverter } from '../../firebase/converters/collectionConv
 import { productConverter } from '../../firebase/converters/collectionConverters';
 import { db } from '../../firebase/firebase';
 import adminModals from '../../styles/common-styles/AdminModals.module.scss';
+import { formatPeso } from '../../utils/helpers/formatting';
 import styles from './Yield.module.scss';
 
 interface Props {
@@ -231,7 +232,7 @@ export function EditYieldForm({
                   <input
                     readOnly
                     type="text"
-                    value={preview.priceCosts[index] === null ? '' : `PHP ${preview.priceCosts[index]}/kg`}
+                    value={preview.priceCosts[index] === null ? '' : `${formatPeso(preview.priceCosts[index])}/kg`}
                   />
                 </label>
               </Fragment>
@@ -274,7 +275,7 @@ export function EditYieldForm({
             </div>
             <div>Yield%: <div>{round(preview.yieldPercentage)}%</div></div>
             <div>
-              Cost ratio: <div>{preview.costRatio === null ? '-' : round(preview.costRatio, 4)}</div>
+              Cost ratio: <div>{preview.costRatio === null ? '--' : round(preview.costRatio, 4)}</div>
             </div>
           </div>
         </div>
