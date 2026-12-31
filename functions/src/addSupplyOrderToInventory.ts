@@ -1,6 +1,6 @@
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/https';
-import { getExpiresAtMillis } from 'shared/helpers';
+import { getExpiresAtMillis, isItemRemoved } from 'shared/helpers';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 import { InventoryEntry, Product, SupplyOrder } from 'shared/interfaces/firestore-collections';
 
@@ -41,8 +41,15 @@ export const addSupplyOrderToInventory = onCall<Arguments>(async request => {
       throw new HttpsError('failed-precondition', 'Non-pre-cut orders go through Yield first.');
     }
 
-    // Items with errors can't be confirmed, so this also covers errors
-    if (supplyOrder.itemList.some(item => !item.isConfirmed)) {
+    // Items removed because of an error never go into the inventory
+    const itemsToAdd = supplyOrder.itemList.filter(item => !isItemRemoved(item));
+
+    if (itemsToAdd.length === 0) {
+      throw new HttpsError('failed-precondition', 'Every item was removed from the order.');
+    }
+
+    // Items with unresolved errors can't be confirmed, so this also covers them
+    if (itemsToAdd.some(item => !item.isConfirmed)) {
       throw new HttpsError('failed-precondition', 'Every item in the order must be confirmed first.');
     }
 
@@ -51,13 +58,13 @@ export const addSupplyOrderToInventory = onCall<Arguments>(async request => {
     }
 
     // Transactions require every read to happen before any write
-    const productSnaps = await Promise.all(supplyOrder.itemList.map(item =>
+    const productSnaps = await Promise.all(itemsToAdd.map(item =>
       transaction.get(db.collection(collections.products).doc(item.productId)),
     ));
 
     const createdAt = Timestamp.now();
 
-    for (const [index, item] of supplyOrder.itemList.entries()) {
+    for (const [index, item] of itemsToAdd.entries()) {
       const productSnap = productSnaps[index];
 
       if (!productSnap.exists) {
@@ -90,7 +97,10 @@ export const addSupplyOrderToInventory = onCall<Arguments>(async request => {
     }
 
     transaction.update(supplyOrderRef, {
-      itemList: supplyOrder.itemList.map(item => ({ ...item, isAddedToInventory: true })),
+      itemList: supplyOrder.itemList.map(item => ({
+        ...item,
+        isAddedToInventory: !isItemRemoved(item),
+      })),
     } satisfies Partial<SupplyOrder>);
   });
 });

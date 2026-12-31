@@ -1,0 +1,30 @@
+@use '../../styles/colors.scss';
+@use '../../styles/variables.scss';
+
+.details {
+    font-size: .9rem;
+    margin-bottom: .25rem;
+}
+
+.resolutionType {
+    font-size: 1.25rem;
+    font-weight: 500;
+}
+
+.root {
+    border-left: 2px solid colors.$danger;
+    border-bottom-left-radius: variables.$border-radius-large;
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    // Wraps long descriptions instead of widening the table
+    max-width: 40rem;
+    padding-bottom: .25rem;
+    padding-left: 1rem;
+    white-space: normal;
+}
+
+.settled {
+    border-color: colors.$border;
+    color: colors.$border;
+}

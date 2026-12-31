@@ -20,3 +20,5 @@ export {
 export { ACTIVE_ORDER_STATUSES, PAST_ORDER_STATUSES } from './helpers/orderStatuses.js';
 
 export { getOrderStepChanges, isOrderStepAllowed, type OrderStep } from './helpers/orderSteps.js';
+
+export { isItemRemoved } from './helpers/supplyOrderItems.js';

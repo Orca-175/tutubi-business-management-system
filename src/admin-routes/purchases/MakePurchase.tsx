@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import { doc, updateDoc } from 'firebase/firestore';
 import { Fragment, useContext, useState } from 'react';
 import { BiCheck, BiCheckDouble, BiChevronDown, BiChevronUp, BiError, BiSolidEdit, BiSolidTagX } from 'react-icons/bi';
+import { isItemRemoved } from 'shared/helpers';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 import type { FilterConfig } from '../../interfaces/FilterConfig';
@@ -84,6 +85,12 @@ export function MakePurchase() {
   );
 }
 
+// The purchase's items don't have their own error, so it's looked up in the
+// errorList, where the item's last error is the current one
+function isPurchaseItemRemoved(purchase: PurchaseData, itemIndex: number) {
+  return isItemRemoved({ error: purchase.errorList.findLast(error => error.itemIndex === itemIndex) });
+}
+
 function PurchasesTable({
   isDeleteMode,
   purchasesData,
@@ -120,11 +127,11 @@ function PurchasesTable({
     purchasesData.find(purchase => purchase.docId === errorsPurchase.docId);
 
   const hasUnresolvedErrors = (purchase: PurchaseData) =>
-    purchase.errorList.some(error => !error.isResolved);
+    purchase.errorList.some(error => !error.resolution);
 
-  // The show errors column only appears when a purchase on this page has
-  // unresolved errors
-  const showErrorsColumn = purchasesData.some(hasUnresolvedErrors);
+  // The show errors column only appears when a purchase on this page has errors.
+  // Resolved ones are included, since their resolution can still be changed.
+  const showErrorsColumn = purchasesData.some(purchase => purchase.errorList.length > 0);
 
   return (
     <>
@@ -171,8 +178,9 @@ function PurchasesTable({
               // A total of 0 means prices haven't been set yet
               const isConfirmDisabled = purchase.isConfirmed || purchase.total === 0;
 
-              // Confirmed purchases are locked, unless they have errors to fix
-              const isEditDisabled = purchase.isConfirmed && !hasUnresolvedErrors(purchase);
+              // Confirmed purchases are locked. After that, they're only
+              // changed by resolving errors.
+              const isEditDisabled = purchase.isConfirmed;
 
               return (
                 <Fragment key={purchase.docId}>
@@ -238,9 +246,13 @@ function PurchasesTable({
                     </td>
                     {showErrorsColumn &&
                       <td className={adminCommon.tableButtonCell}>
-                        {hasUnresolvedErrors(purchase) &&
+                        {purchase.errorList.length > 0 &&
                           <button
-                            className={adminCommon.tableButtonOutlinedDanger}
+                            aria-label={`Show the errors of purchase no. ${purchase.purchaseNumber}`}
+                            className={hasUnresolvedErrors(purchase) ?
+                              adminCommon.tableButtonOutlinedDanger :
+                              adminCommon.tableButtonOutlined
+                            }
                             onClick={event => {
                               event.preventDefault();
 
@@ -302,7 +314,10 @@ function PurchasesTable({
                             </thead>
                             <tbody>
                               {purchase.itemList.map((item, index) => (
-                                <tr key={`${item.productId}-${index}`}>
+                                <tr
+                                  className={classNames(isPurchaseItemRemoved(purchase, index) && adminCommon.removedRow)}
+                                  key={`${item.productId}-${index}`}
+                                >
                                   <td>{item.productName}</td>
                                   <td>{item.quantity} kg</td>
                                   <td>PHP {item.priceCost}</td>
@@ -350,4 +365,3 @@ function PurchasesTable({
     </>
   );
 }
-

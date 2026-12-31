@@ -55,12 +55,6 @@ export function EditPurchaseForm({
     roundMoney(lineTotals.reduce((sum, lineTotal) => sum + lineTotal, 0)) :
     0;
 
-  // Once a purchase is confirmed, only items with an unresolved error can be
-  // corrected. Resolving the error copies the correction to the supply order,
-  // so a change to any other item would never reach it.
-  const isItemLocked = (index: number) => purchase.isConfirmed &&
-    !purchase.errorList.some(error => !error.isResolved && error.itemIndex === index);
-
   const updateRow = (index: number, changes: Partial<RowInput>) => {
     setRows(prev => prev.map((row, rowIndex) =>
       rowIndex === index ? { ...row, ...changes } : row,
@@ -156,7 +150,6 @@ export function EditPurchaseForm({
                   <label className={adminModals.input}>
                     Quantity
                     <input
-                      disabled={isItemLocked(index)}
                       min="0"
                       onChange={event => updateRow(index, { quantity: event.target.value })}
                       placeholder="kg"
@@ -169,7 +162,6 @@ export function EditPurchaseForm({
                   <label className={adminModals.input}>
                     Bought at
                     <input
-                      disabled={isItemLocked(index)}
                       min="0"
                       onChange={event => updateRow(index, { priceCost: event.target.value })}
                       placeholder="PHP per kg"

@@ -4,7 +4,7 @@ import classNames from 'classnames';
 import { doc, runTransaction, Timestamp } from 'firebase/firestore';
 import { Fragment, useContext, useState } from 'react';
 import { BiCheck, BiCheckDouble, BiChevronDown, BiChevronRight, BiChevronUp, BiError, BiSolidBarcode, BiSolidCylinder } from 'react-icons/bi';
-import { roundKg } from 'shared/helpers';
+import { isItemRemoved, roundKg } from 'shared/helpers';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
 
 import type { FilterConfig } from '../../interfaces/FilterConfig';
@@ -15,12 +15,15 @@ import { TabledPageContext } from '../../context/TabledPageContext';
 import { addSupplyOrderToInventory } from '../../firebase/callable-functions/addSupplyOrderToInventory';
 import { getCollectionConverter } from '../../firebase/converters/collectionConverter';
 import { db } from '../../firebase/firebase';
+import { canFlagItem } from '../../firebase/mutations/supplyOrderErrors';
 import { useMutableTableData } from '../../hooks/useMutableTableData';
 import { useTabledPage } from '../../hooks/useTabledPage';
 import adminCommon from '../../styles/common-styles/AdminCommon.module.scss';
 import adminModals from '../../styles/common-styles/AdminModals.module.scss';
+import { getSupplyOrderStatus } from '../../utils/helpers/supplyOrderErrors';
 import { AddToInventoryDialog } from './AddToInventoryDialog';
 import { FlagErrorForm, type ItemToFlag } from './FlagErrorForm';
+import { ItemErrorLine } from './ItemErrorLine';
 
 interface SupplyOrdersProps {
   // Switches to the Yield tab with the given yield entry highlighted
@@ -104,7 +107,7 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
   const confirmItem = async (
     supplyOrderDocId: string,
     itemIndex: number,
-    productName: string,
+    shownItem: SupplyOrder['itemList'][number],
   ) => {
     try {
       const supplyOrderRef = doc(db, collections.supplyOrders, supplyOrderDocId)
@@ -119,9 +122,26 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
 
         const { itemList } = supplyOrderSnap.data();
 
+        const item = itemList[itemIndex];
+
+        // Confirming means that what arrived matches what's shown, so the item
+        // can't have changed since (ex. its error was resolved differently)
+        if (
+          item.productId !== shownItem.productId ||
+          item.quantity !== shownItem.quantity ||
+          item.priceCost !== shownItem.priceCost ||
+          item.error?.resolution?.type !== shownItem.error?.resolution?.type
+        ) {
+          throw new Error('The item was changed. Please check it again.');
+        }
+
         // A flagged item is confirmed only once its error is resolved
-        if (itemList[itemIndex].error) {
+        if (item.error && !item.error.resolution) {
           throw new Error('The item has an error that needs to be resolved first.');
+        }
+
+        if (isItemRemoved(item)) {
+          throw new Error('The item was removed from the order.');
         }
 
         const updatedItemList = itemList.map((item, index) =>
@@ -134,8 +154,10 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
       setActionMessage({ message: '', type: '' });
       refreshPage();
     } catch (error) {
+      // The table is probably out of date
+      refreshPage();
       setActionMessage({
-        message: `Couldn't confirm ${productName}: ${
+        message: `Couldn't confirm ${shownItem.productName}: ${
           error instanceof Error ? error.message : 'Something went wrong.'
         }`,
         type: 'error',
@@ -194,7 +216,14 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
           throw new Error('Pre-cut orders go straight to the inventory.');
         }
 
-        if (supplyOrder.itemList.some(item => !item.isConfirmed)) {
+        // Removed items don't arrive, and aren't part of the order's total
+        const items = supplyOrder.itemList.filter(item => !isItemRemoved(item));
+
+        if (items.length === 0) {
+          throw new Error('Every item was removed from the order.');
+        }
+
+        if (items.some(item => !item.isConfirmed)) {
           throw new Error('Every item in the order must be confirmed first.');
         }
 
@@ -209,7 +238,7 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
           batchNumber: supplyOrder.batchNumber,
           costRatio: 0,
           createdAt: Timestamp.now(),
-          inputQuantity: roundKg(supplyOrder.itemList.reduce((sum, item) => sum + item.quantity, 0)),
+          inputQuantity: roundKg(items.reduce((sum, item) => sum + item.quantity, 0)),
           inputTotal: supplyOrder.total,
           isAddedToInventory: false,
           purchaseNumber: supplyOrder.purchaseNumber,
@@ -262,6 +291,7 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
           <th>Supplier</th>
           <th>Batch number</th>
           <th>Ordered at</th>
+          <th>Status</th>
           <th className={adminCommon.tableButtonHeading}>Item list</th>
           <th>Total</th>
           <th className={adminCommon.tableButtonHeading}>Print batch numbers</th>
@@ -274,21 +304,19 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
         {supplyOrdersData.map(supplyOrder => {
           const isExpanded = expanded.includes(supplyOrder.docId);
 
-          // Yield and inventory actions wait until every item is confirmed
-          const hasUnconfirmedItems = supplyOrder.itemList.some(item => !item.isConfirmed);
+          const status = getSupplyOrderStatus(supplyOrder);
+
+          // Yield and inventory actions wait until every item is confirmed or
+          // removed
+          const areItemsSettled = status === 'Ready' || status === 'Done';
 
           // Only non-pre-cut orders go through Yield. Butchered orders stay
           // enabled so their yield entry can still be viewed.
-          const isYieldDisabled = hasUnconfirmedItems || supplyOrder.isPreCut;
+          const isYieldDisabled = !areItemsSettled || supplyOrder.isPreCut;
 
-          // Only pre-cut orders go straight to the inventory, and only once.
-          // Items with errors can't be confirmed, so hasUnconfirmedItems also
-          // covers errors.
+          // Only pre-cut orders go straight to the inventory, and only once
           const isAddedToInventory = supplyOrder.itemList.some(item => item.isAddedToInventory);
-          const isAddDisabled =
-            hasUnconfirmedItems ||
-            !supplyOrder.isPreCut ||
-            isAddedToInventory;
+          const isAddDisabled = status !== 'Ready' || !supplyOrder.isPreCut;
 
           return (
             <Fragment key={supplyOrder.docId}>
@@ -297,6 +325,7 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
                 <td>{supplyOrder.supplierName}</td>
                 <td>{supplyOrder.batchNumber}</td>
                 <td>{supplyOrder.orderedAt.toDate().toLocaleDateString()}</td>
+                <td>{status}</td>
                 <td className={adminCommon.tableButtonCell}>
                   <button
                     className={adminCommon.tableButtonNormal}
@@ -367,7 +396,7 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
               {/* Subtable (item list) */}
               {isExpanded &&
                 <tr>
-                  <td colSpan={9}>
+                  <td colSpan={10}>
                     <div className={adminCommon.subtableContainer}>
                       <table>
                         <thead>
@@ -382,19 +411,15 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
                         </thead>
                         <tbody>
                           {supplyOrder.itemList.map((item, index) => {
-                            // An item can hold one error at a time, and an item
-                            // confirmed as correct can't be flagged
-                            const isFlagDisabled =
-                              !!item.error ||
-                              item.isConfirmed ||
-                              item.isAddedToInventory;
+                            const isRemoved = isItemRemoved(item);
+                            const isFlagDisabled = !canFlagItem(item);
 
-                            // Confirming means the item arrived correct, so it
-                            // waits until any flagged error is resolved
-                            const isConfirmItemDisabled = item.isConfirmed || !!item.error;
+                            // An item with an error waits until it's resolved
+                            const isConfirmItemDisabled = !!item.error && !item.error.resolution;
 
                             return (
-                            <tr key={`${item.productId}-${index}`}>
+                            <Fragment key={index}>
+                            <tr className={classNames(isRemoved && adminCommon.removedRow)}>
                               <td>{item.productName}</td>
                               <td>{item.quantity} kg</td>
                               <td>PHP {item.priceCost}</td>
@@ -405,7 +430,7 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
                                   <span className={adminCommon.tableStatusDone}>
                                     <BiCheckDouble />
                                   </span>
-                                ) : (
+                                ) : !isRemoved && (
                                   <button
                                     className={classNames(
                                       isConfirmItemDisabled ?
@@ -416,7 +441,7 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
                                     onClick={event => {
                                       event.preventDefault();
 
-                                      confirmItem(supplyOrder.docId, index, item.productName);
+                                      confirmItem(supplyOrder.docId, index, item);
                                     }}
                                   >
                                     <BiCheck />
@@ -435,8 +460,9 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
                                     event.preventDefault();
 
                                     setItemToFlag({
+                                      isPreCut: supplyOrder.isPreCut,
+                                      item,
                                       itemIndex: index,
-                                      productName: item.productName,
                                       supplyOrderDocId: supplyOrder.docId,
                                     });
                                   }}
@@ -445,6 +471,18 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
                                 </button>
                               </td>
                             </tr>
+
+                            {item.error &&
+                              <tr>
+                                <td colSpan={6}>
+                                  <ItemErrorLine
+                                    isSettled={item.isConfirmed || status === 'Done'}
+                                    item={item}
+                                  />
+                                </td>
+                              </tr>
+                            }
+                            </Fragment>
                             );
                           })}
                         </tbody>
@@ -461,7 +499,7 @@ function SupplyOrdersTable({ onGoToYield, supplyOrdersData }: SupplyOrdersTableP
 
       {orderToAdd &&
         <AddToInventoryDialog
-          items={orderToAdd.itemList}
+          items={orderToAdd.itemList.filter(item => !isItemRemoved(item))}
           onAdd={() => addOrderToInventory(orderToAdd.docId, orderToAdd.purchaseNumber)}
           onClose={() => setOrderToAdd(null)}
           purchaseNumber={orderToAdd.purchaseNumber}

@@ -78,6 +78,12 @@
     gap: 1rem;
 }
 
+// An item that no longer counts, but is still shown as a record
+.removedRow {
+    color: colors.$border;
+    text-decoration: line-through;
+}
+
 .subtableContainer {
     display: flex;
     justify-content: center;

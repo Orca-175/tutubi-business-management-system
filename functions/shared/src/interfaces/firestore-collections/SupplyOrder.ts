@@ -1,3 +1,4 @@
+import type { SupplyOrderError } from '../SupplyOrderError.js';
 import type { TimestampBridge } from '../TimestampBridge.js';
 import type { FirestoreDocument } from './FirestoreDocument.js';
 
@@ -15,10 +16,10 @@ export interface SupplyOrder extends FirestoreDocument {
     // delivery date. Null until confirmed.
     confirmedAt: null | TimestampBridge;
 
-    error?: {
-      description: string;
-      type: 'incorrect-price' | 'incorrect-product' | 'incorrect-quantity';
-    }
+    // The item's latest error. Earlier ones are kept in the purchase's
+    // errorList.
+    error?: SupplyOrderError;
+
     isAddedToInventory: boolean;
     isConfirmed: boolean;
     priceCost: number;

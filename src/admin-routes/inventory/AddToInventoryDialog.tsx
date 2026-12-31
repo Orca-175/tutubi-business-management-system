@@ -35,7 +35,7 @@ export function AddToInventoryDialog({ items, onAdd, onClose, purchaseNumber }: 
     >
       <div className={styles.message}>
         <div>
-          These following products from purchase no. {purchaseNumber} will be added
+          The following products from Purchase no. {purchaseNumber} will be added
           to the inventory:
         </div>
 

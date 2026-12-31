@@ -1,0 +1,43 @@
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 20rem;
+}
+
+.errorType {
+    font-size: 1.25rem;
+}
+
+.note > input[type="text"] {
+    align-self: stretch;
+    width: auto;
+}
+
+.productName {
+    font-size: .9rem;
+}
+
+.radiosLabel {
+    font-size: 1.25rem;
+    margin-bottom: .5rem;
+}
+
+.resolutions {
+    border: none;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+
+    label {
+        align-items: center;
+        display: flex;
+        gap: .5rem;
+    }
+}
+
+input[type="number"].resolveErrorInput {
+    width: 100%;
+}

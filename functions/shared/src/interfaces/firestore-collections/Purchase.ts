@@ -1,24 +1,19 @@
-import type { TimestampBridge } from '../TimestampBridge.js';
+import type { SupplyOrderError } from '../SupplyOrderError.js';
 import type { FirestoreDocument } from './FirestoreDocument.js';
 
 export interface Purchase extends FirestoreDocument {
   batchNumber: string;
-  errorList: {
-    description: string;
-    errorType: string;
 
-    // Resolved errors are kept as a record instead of being removed
-    isResolved: boolean;
-
+  // Every error flagged on the purchase's supply order, oldest first. The last
+  // one of an item is also on the supply order's item, and has to be changed
+  // together with it.
+  errorList: (SupplyOrderError & {
     // Index of the item in the itemList of both the purchase and its supply
-    // order. productId can't identify an item, since non-pre-cut items have
-    // no productId and a product can appear more than once.
+    // order. productId can't identify an item, since a product can appear more
+    // than once.
     itemIndex: number;
+  })[];
 
-    productId: string;
-    productName: string;
-    resolvedAt: null | TimestampBridge;
-  }[];
 
   // Whether the supplier has confirmed the purchase
   isConfirmed: boolean;

@@ -1,25 +1,28 @@
 import type { RefObject } from 'react';
-import type { Purchase, SupplyOrder } from 'shared/interfaces/firestore-collections';
+import type { SupplyOrderError } from 'shared/interfaces';
+import type { SupplyOrder } from 'shared/interfaces/firestore-collections';
 
 import classNames from 'classnames';
-import { doc, runTransaction } from 'firebase/firestore';
-import { useContext, useState } from 'react';
+import { collection, getDocs, orderBy, query } from 'firebase/firestore';
+import { useContext, useEffect, useState } from 'react';
 import { collections } from 'shared/interfaces/firestore-collection-strings';
+import { rawMaterials } from 'shared/raw-materials';
 
 import type { FormMessage } from '../../interfaces/FormMessage';
 
 import { TabledPageContext } from '../../context/TabledPageContext';
-import { getCollectionConverter } from '../../firebase/converters/collectionConverter';
+import { productConverter } from '../../firebase/converters/collectionConverters';
 import { db } from '../../firebase/firebase';
+import { flagItemError } from '../../firebase/mutations/supplyOrderErrors';
 import adminModals from '../../styles/common-styles/AdminModals.module.scss';
+import styles from './FlagErrorForm.module.scss';
 
 export interface ItemToFlag {
+  isPreCut: boolean;
+  item: SupplyOrder['itemList'][number];
   itemIndex: number;
-  productName: string;
   supplyOrderDocId: string;
 }
-
-type ErrorType = NonNullable<SupplyOrder['itemList'][number]['error']>['type'];
 
 interface Props {
   cleanupDataForDialogs?: () => void;
@@ -27,23 +30,85 @@ interface Props {
   itemToFlag: ItemToFlag;
 }
 
-const errorTypeOptions: { label: string; value: ErrorType }[] = [
-  { label: 'Incorrect price', value: 'incorrect-price' },
-  { label: 'Incorrect product', value: 'incorrect-product' },
-  { label: 'Incorrect quantity', value: 'incorrect-quantity' },
-];
+const errorTypes: SupplyOrderError['type'][] = ['Incorrect price', 'Incorrect product', 'Incorrect quantity'];
+
+// For when what arrived isn't one of the business's products
+const UNLISTED_PRODUCT = 'unlisted';
 
 export function FlagErrorForm({
   cleanupDataForDialogs,
   formRef,
-  itemToFlag,
+  itemToFlag: { isPreCut, item, itemIndex, supplyOrderDocId },
 }: Props) {
-  const [errorType, setErrorType] = useState<'' | ErrorType>('');
-  const [description, setDescription] = useState('');
+  const [errorType, setErrorType] = useState<'' | SupplyOrderError['type']>('');
+
+  // What arrived. Only the inputs for the chosen error type are shown and used.
+  const [priceCost, setPriceCost] = useState('');
+  const [productId, setProductId] = useState('');
+  const [quantity, setQuantity] = useState('');
+
+  const [products, setProducts] = useState<{ id: string; name: string }[]>([]);
 
   const [formMessage, setFormMessage] = useState<FormMessage>({ message: '', type: '' });
 
   const { refreshPage } = useContext(TabledPageContext);
+
+  useEffect(() => {
+    async function getProducts() {
+      const { docs } = await getDocs(query(
+        collection(db, collections.products).withConverter(productConverter),
+        orderBy('name'),
+      ));
+
+      setProducts(docs.map(doc => ({ id: doc.id, name: doc.data().name })));
+    }
+
+    getProducts();
+  }, []);
+
+  // Non-pre-cut orders are for raw materials instead of products
+  const productOptions = isPreCut ? products : rawMaterials;
+
+  // The ordered values, with what's wrong replaced by what arrived
+  const getReceived = (): SupplyOrderError['received'] => {
+    const received = {
+      priceCost: item.priceCost,
+      productId: item.productId,
+      productName: item.productName,
+      quantity: item.quantity,
+    };
+
+    if (errorType === 'Incorrect price') {
+      if (!(Number(priceCost) > 0) || Number(priceCost) === item.priceCost) {
+        throw new Error('Enter the price that was charged, if it\'s different from the order.');
+      }
+
+      return { ...received, priceCost: Number(priceCost) };
+    }
+
+    if (quantity === '' || !(Number(quantity) >= 0)) {
+      throw new Error('Enter the quantity that was received.');
+    }
+
+    if (errorType === 'Incorrect quantity') {
+      if (Number(quantity) === item.quantity) {
+        throw new Error('The quantity received is the same as the order.');
+      }
+
+      return { ...received, quantity: Number(quantity) };
+    }
+
+    if (productId === '' || Number(quantity) === 0) {
+      throw new Error('Enter the product that was received and its quantity.');
+    }
+
+    return {
+      ...received,
+      productId: productId === UNLISTED_PRODUCT ? '' : productId,
+      productName: productOptions.find(product => product.id === productId)?.name ?? 'an unlisted product',
+      quantity: Number(quantity),
+    };
+  };
 
   return (
     <form
@@ -51,70 +116,13 @@ export function FlagErrorForm({
         event.preventDefault();
 
         try {
-          if (errorType === '' || description.trim() === '') {
-            throw new Error('Please fill in all missing fields.');
+          if (errorType === '') {
+            throw new Error('Please choose an error type.');
           }
 
-          const supplyOrderRef = doc(db, collections.supplyOrders, itemToFlag.supplyOrderDocId)
-            .withConverter(getCollectionConverter<SupplyOrder>());
-
-          // A supply order shares its docId with the purchase it came from
-          const purchaseRef = doc(db, collections.purchases, itemToFlag.supplyOrderDocId)
-            .withConverter(getCollectionConverter<Purchase>());
-
-          // The item's error and the purchase's errorList are written together
-          // so they can't fall out of sync
-          await runTransaction(db, async transaction => {
-            const [supplyOrderSnap, purchaseSnap] = await Promise.all([
-              transaction.get(supplyOrderRef),
-              transaction.get(purchaseRef),
-            ]);
-
-            if (!supplyOrderSnap.exists()) {
-              throw new Error('Supply order no longer exists.');
-            }
-
-            if (!purchaseSnap.exists()) {
-              throw new Error('The purchase for this supply order no longer exists.');
-            }
-
-            const supplyOrder = supplyOrderSnap.data();
-            const item = supplyOrder.itemList[itemToFlag.itemIndex];
-
-            if (item.isConfirmed) {
-              throw new Error('The item has already been confirmed as correct.');
-            }
-
-            if (item.isAddedToInventory) {
-              throw new Error('The item is already in the inventory.');
-            }
-
-            if (item.error) {
-              throw new Error('The item already has a flagged error.');
-            }
-
-            const error = { description: description.trim(), type: errorType };
-
-            transaction.update(supplyOrderRef, {
-              itemList: supplyOrder.itemList.map((item, index) =>
-                index === itemToFlag.itemIndex ? { ...item, error } : item,
-              ),
-            });
-
-            transaction.update(purchaseRef, {
-              errorList: [
-                ...purchaseSnap.data().errorList,
-                {
-                  description: error.description,
-                  errorType: error.type,
-                  isResolved: false,
-                  itemIndex: itemToFlag.itemIndex,
-                  productId: item.productId,
-                  productName: item.productName,
-                  resolvedAt: null,
-                },
-              ],
-            });
+          await flagItemError(supplyOrderDocId, itemIndex, {
+            received: getReceived(),
+            type: errorType,
           });
 
           refreshPage();
@@ -135,7 +143,8 @@ export function FlagErrorForm({
       >
         <div className={adminModals.content}>
           <div className={adminModals.heading}>
-            Flag error: {itemToFlag.productName}
+            <div>Flag error</div>
+            <div className={styles.headerProductName}>{item.productName}</div>
           </div>
 
           <hr />
@@ -144,27 +153,68 @@ export function FlagErrorForm({
             <label className={adminModals.input}>
               Error type
               <select
-                onChange={event => setErrorType(event.target.value as ErrorType)}
+                onChange={event => setErrorType(event.target.value as SupplyOrderError['type'])}
                 value={errorType}
               >
                 <option disabled value="">Select</option>
 
-                {errorTypeOptions.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
+                {errorTypes.map(type => (
+                  <option key={type} value={type}>
+                    {type}
                   </option>
                 ))}
               </select>
             </label>
 
-            <label className={adminModals.input}>
-              Description
-              <input
-                onChange={event => setDescription(event.target.value)}
-                type="text"
-                value={description}
-              />
-            </label>
+            <div></div>
+
+            {errorType === 'Incorrect price' &&
+              <label className={adminModals.input}>
+                Price charged
+                <input
+                  min="0"
+                  onChange={event => setPriceCost(event.target.value)}
+                  placeholder="PHP per kg"
+                  step="any"
+                  type="number"
+                  value={priceCost}
+                />
+              </label>
+            }
+
+            {errorType === 'Incorrect product' &&
+              <label className={adminModals.input}>
+                Product received
+                <select
+                  onChange={event => setProductId(event.target.value)}
+                  value={productId}
+                >
+                  <option disabled value="">Select</option>
+
+                  {productOptions.filter(product => product.id !== item.productId).map(product => (
+                    <option key={product.id} value={product.id}>
+                      {product.name}
+                    </option>
+                  ))}
+
+                  <option value={UNLISTED_PRODUCT}>Not in this list</option>
+                </select>
+              </label>
+            }
+
+            {(errorType === 'Incorrect product' || errorType === 'Incorrect quantity') &&
+              <label className={adminModals.input}>
+                Quantity received
+                <input
+                  min="0"
+                  onChange={event => setQuantity(event.target.value)}
+                  placeholder="kg"
+                  step="any"
+                  type="number"
+                  value={quantity}
+                />
+              </label>
+            }
           </div>
         </div>
 
